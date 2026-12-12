@@ -1,4 +1,5 @@
 import { getCollection } from 'astro:content';
+import { timeline } from '../lib/model-timeline';
 import { capabilityGuides } from '../data/capability-guide';
 import { isoDate, link } from '../lib/utils';
 
@@ -50,10 +51,10 @@ export async function GET() {
       keywords: [guide.summary, guide.example, ...guide.steps].join(' '),
     });
   }
-  for (const { data } of models.sort((a, b) => b.data.date.localeCompare(a.data.date))) {
+  for (const { data, label } of timeline(models)) {
     entries.push({
       kind: '模型',
-      title: data.name,
+      title: label ? data.name + ' · ' + label : data.name,
       detail: `${data.org} · ${data.date}`,
       href: link(`/models#${data.id}`),
       aliases: [data.id],

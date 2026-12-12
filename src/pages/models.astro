@@ -2,14 +2,18 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ModelDetail from '../components/ModelDetail.astro';
+import { generalModels } from '../data/capability-general';
+import { specialistModels } from '../data/capability-specialists';
+import { timeline } from '../lib/model-timeline';
 import { link } from '../lib/utils';
 import '../styles/timeline.css';
 
-const [models, issues] = await Promise.all([
+const [releases, issues] = await Promise.all([
   getCollection('models'),
   getCollection('issues', ({ data }) => !data.draft),
 ]);
-models.sort((a, b) => b.data.date.localeCompare(a.data.date));
+const models = timeline(releases);
+const atlasIds = new Set([...generalModels, ...specialistModels].map((m) => m.id));
 
 const orgs = [...new Set(models.map(({ data }) => data.org))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
 const months = [...new Set(models.map(({ data }) => data.date.slice(0, 7)))];
@@ -21,7 +25,7 @@ for (const model of models) {
   if (!byYear.has(year)) byYear.set(year, []);
   byYear.get(year)!.push(model);
 }
-const description = '按发布时间查看更新要点、版本变化和来源。';
+const description = `收录 ${releases.length} 条型号记录和 ${models.length - releases.length} 条后续动态，按日期倒序排列。`;
 ---
 
 <BaseLayout title="模型时间线" description={description} wide>
@@ -52,7 +56,7 @@ const description = '按发布时间查看更新要点、版本变化和来源�
         </select>
       </label>
       <label class="filter-field">
-        <span>发布月份</span>
+        <span>记录月份</span>
         <select id="model-month">
           <option value="">全部月份</option>
           {months.map((month) => <option value={month}>{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</option>)}
@@ -74,6 +78,7 @@ const description = '按发布时间查看更新要点、版本变化和来源�
         <ol class="release-list">
           {entries.map((model) => {
             const d = model.data;
+            const atlasId = model.originalId || d.id;
             const issueLink = d.issue && issueLinks.get(d.issue);
             return (
               <li
@@ -82,14 +87,14 @@ const description = '按发布时间查看更新要点、版本变化和来源�
                 data-model-row
                 data-org={d.org}
                 data-month={d.date.slice(0, 7)}
-                data-search={[d.id, d.name, d.org, d.note, ...d.tags].join(' ').normalize('NFKC').toLowerCase()}
+                data-search={[d.id, d.name, model.label, d.org, d.note, ...d.tags].join(' ').normalize('NFKC').toLowerCase()}
               >
                 <time datetime={d.date}>{d.date}</time>
                 <div class="release-body">
                   <div class="release-heading">
                     <h3>
                       <a href={d.url} rel="noopener noreferrer" target="_blank" title="查看原始来源（新窗口打开）">
-                        {d.name}<span aria-hidden="true">↗</span>
+                        {d.name}{model.label && ` · ${model.label}`}<span aria-hidden="true">↗</span>
                       </a>
                     </h3>
                     <span class="release-org">{d.org}</span>
@@ -97,9 +102,11 @@ const description = '按发布时间查看更新要点、版本变化和来源�
                   <p class="release-note">{d.note}</p>
                   <div class="tag-row">
                     {d.tags.map((tag) => <span class="tag">{tag}</span>)}
+                    {model.originalId && <a class="release-issue" href={'#' + model.originalId}>原始记录</a>}
+                    {atlasIds.has(atlasId) && <a class="release-issue" href={link('/capabilities#model-' + atlasId)}>查看功能</a>}
                     {issueLink && <a class="release-issue" href={issueLink}>第 {d.issue} 期 →</a>}
                   </div>
-                  <ModelDetail model={model} prev={d.prev ? byId.get(d.prev) : null} />
+                  <ModelDetail model={model} isUpdate={!!model.originalId} prev={d.prev ? byId.get(d.prev) : null} />
                 </div>
               </li>
             );

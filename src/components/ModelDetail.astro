@@ -11,6 +11,7 @@ import {
 
 interface Props {
   model: CollectionEntry<'models'>;
+  isUpdate?: boolean;
   /** 上一代同系列模型，用来算差异 */
   prev?: CollectionEntry<'models'> | null;
 }
@@ -66,8 +67,8 @@ const gapDays =
     : null;
 
 const changes = d.changes.map((text) => {
-  const source = text.match(/^(.+?)：(https?:\/\/\S+)$/);
-  return source ? { text: source[1], href: source[2] } : { text };
+  const source = text.match(/^(.*?)\s*(https?:\/\/\S+)$/);
+  return source ? { text: source[1].replace(/[：:]$/, '') || '查看出处', href: source[2] } : { text };
 });
 const summary = changes.length
   ? `${changes.length} 条要点${rows.length ? '与规格' : ''}`
@@ -145,7 +146,7 @@ const summary = changes.length
         )}
       </div>
 
-      {(s?.arxiv || s?.fetchedAt || !s) && (
+      {(s?.arxiv || s?.fetchedAt || (!s && !Astro.props.isUpdate)) && (
         <div class="md__foot">
           {s?.arxiv && (
             <a href={`https://arxiv.org/abs/${s.arxiv}`} target="_blank" rel="noopener noreferrer">

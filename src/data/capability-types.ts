@@ -1,4 +1,4 @@
-export const capabilityIds = ['text', 'vision', 'search', 'code', 'files', 'image', 'audio-in', 'audio-out', 'video', 'tools', 'browser', 'computer'] as const;
+export const capabilityIds = ['text', 'vision', 'search', 'code', 'files', 'image', 'audio-in', 'audio-out', 'video-in', 'video', 'tools', 'browser', 'computer'] as const;
 export type CapabilityId = typeof capabilityIds[number];
 export type CapabilityStatus = 'native' | 'tool' | 'product' | 'unsupported';
 export interface CapabilityEvidence {

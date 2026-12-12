@@ -1,0 +1,226 @@
+[
+  {
+    "model": "gemini-omni-1-1-flash",
+    "label": "版本切换",
+    "date": "2026-12-10",
+    "url": "https://aistudio.google.com/docs/changelog#12-10-2026",
+    "note": "AI Studio 已移除 1.1 的选择入口，原 API 请求现由 Gemini Omni 1.2 Flash 处理。",
+    "tags": [
+      "视频生成",
+      "API",
+      "迁移"
+    ],
+    "changes": [
+      "沿用旧模型标识发起请求也会按 1.2 费率计费"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "claude-sonnet-4-6",
+    "label": "选择器调整",
+    "date": "2026-12-08",
+    "url": "https://claude.com/changelog/claude-sonnet-4-6-leaves-the-model-selector",
+    "note": "Claude 将 Sonnet 4.6 从 Free、Pro、Max、Ultra 的聊天与 Cowork 选择器中移除。Claude Code、Team、Enterprise 和 API 不受本次调整影响。",
+    "tags": [
+      "产品调整"
+    ],
+    "changes": [
+      "11 月 24 日预告，12 月 8 日生效。旧会话继续时陆续切换至 Sonnet 5.5 或默认模型，部分任务需手动更换。"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "gemini-4-argon",
+    "label": "迁移预告",
+    "date": "2026-12-01",
+    "url": "https://aistudio.google.com/docs/changelog#12-01-2026",
+    "note": "Google 宣布弃用 Gemini 4 Argon，计划于 12 月 15 日从 AI Studio 选择器移除，并将 API 请求转到 Carbon。截至本期仍在过渡期。",
+    "tags": [
+      "多模态",
+      "迁移预告"
+    ],
+    "changes": [
+      "标准单价相同，但推理消耗与延迟可能变化，日期为弃用公告日"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "kling-4-0",
+    "label": "平台更新",
+    "date": "2026-12-01",
+    "url": "https://docs.dev.runwayml.com/changelog/",
+    "note": "Runway 开发者平台为可灵 4.0 视频提供 4K 和 10 位 HDR 选项。这个日期对应平台接入。",
+    "changes": [
+      "分辨率、动态范围和计费取决于具体入口和参数。"
+    ],
+    "tags": [
+      "平台更新"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "claude-sonnet-4-5",
+    "label": "API 退役",
+    "date": "2026-11-30",
+    "url": "https://claude.com/changelog/claude-sonnet-4-5-retired",
+    "note": "Anthropic 结束 Sonnet 4.5 在 Claude API 上的服务。",
+    "tags": [
+      "API",
+      "停用"
+    ],
+    "changes": [
+      "对应模型标识和别名的请求将返回错误，开发者需迁移。"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "qwen4-max-preview",
+    "label": "预览退役",
+    "date": "2026-11-25",
+    "url": "https://docs.qwencloud.com/changelog/models",
+    "note": "QwenCloud 停用 Qwen4-Max 预览版，应用应使用正式型号，预览优惠同步结束。",
+    "changes": [
+      "正式版于 11 月 16 日发布，按正式计费规则结算。"
+    ],
+    "tags": [
+      "预览退役"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "claude-opus-4-5",
+    "label": "退役预告",
+    "date": "2026-11-23",
+    "url": "https://claude.com/changelog/claude-opus-4-5-is-deprecated",
+    "note": "Anthropic 宣布弃用 Claude Opus 4.5，计划于 2027 年 1 月 22 日停止 Claude API 服务。",
+    "tags": [
+      "API",
+      "迁移预告"
+    ],
+    "changes": [
+      "11 月 23 日为公告日期，截至本期尚未到计划停用日。"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "gpt-6-2-sol",
+    "label": "Chat 推送",
+    "date": "2026-11-23",
+    "url": "https://help.openai.com/en/articles/6825453-chatgpt-release-notes",
+    "note": "面向日常聊天优化的 GPT-6.2 开始向 Plus、Pro、Business 和 Enterprise 推送，底层采用 Sol 的对话版本。",
+    "changes": [
+      "本次更新仅涉及 Chat 标签页。企业账号仍受工作区设置影响。"
+    ],
+    "tags": [
+      "Chat 推送"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "gpt-5-6-sol",
+    "label": "退役预告",
+    "date": "2026-11-23",
+    "url": "https://help.openai.com/en/articles/9624314-model-release-notes",
+    "note": "OpenAI 计划 12 月 23 日从 Chat 下线 GPT-5.6 Sol，并从 Work 和 Codex 下线 5.6 Sol 与 Terra。截至本期尚未生效。",
+    "changes": [
+      "5.6 Luna 将留在 Work 和 Codex。个别部署和专用入口存在例外。"
+    ],
+    "tags": [
+      "退役预告"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "genie-4",
+    "label": "API 开放",
+    "date": "2026-11-19",
+    "url": "https://aistudio.google.com/docs/models/genie-4",
+    "note": "10 月公布研究预览，11 月 18 日起向符合条件的 Google AI Ultra 用户推出 Project Genie，19 日开放付费 API。",
+    "tags": [
+      "世界模型",
+      "视频生成",
+      "开放范围"
+    ],
+    "changes": [
+      "可通过文字或参考图创建可交互世界，再用方向键或文字改变场景",
+      "实时输出 720p、24 帧画面与同步立体声，API 每次会话最长 120 秒"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "gpt-live-1-1",
+    "label": "API 开放",
+    "date": "2026-11-19",
+    "url": "https://developers.openai.com/api/docs/changelog/",
+    "note": "继 10 月 ChatGPT Voice 推送后，GPT-Live-1.1 在 Live API 开放。支持边说边听，更新多语言转写和口音一致性。",
+    "changes": [
+      "可在会话中指定何时把复杂任务转交后端。"
+    ],
+    "tags": [
+      "API 开放"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "kimi-k3-1-pro",
+    "label": "平台更新",
+    "date": "2026-11-19",
+    "url": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+    "note": "百炼上线 Kimi K3.1 Pro Prime，面向更看重响应速度的场景。平台标注能力和限制与原版相同。",
+    "tags": [
+      "平台更新"
+    ],
+    "changes": [
+      "这是托管服务的速度档位，没有按独立模型重复统计。"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "deepseek-v4-1-flash-1017",
+    "label": "工具开放",
+    "date": "2026-11-13",
+    "url": "https://api-docs.deepseek.com/news/news261113/",
+    "note": "DeepSeek 把应用中的联网检索、链接读取和文件解析开放给开发者。deepseek-flash 对应的仍是 V4.1 Flash 1017。",
+    "changes": [
+      "思考模式可在多步推理中反复检索。解析后的 Office 文件和 PDF 可以作为回答依据。",
+      "语音转写与合成各有独立接口。"
+    ],
+    "tags": [
+      "工具开放"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "gemini-4-carbon",
+    "label": "API 开放",
+    "date": "2026-11-10",
+    "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-carbon-now-available/",
+    "note": "继 10 月 28 日面向部分合作方公布后，11 月 10 日正式开放付费 API，Gemini 应用、搜索 AI Mode 与 Antigravity 开始向 Google AI Ultra 用户推出。",
+    "tags": [
+      "多模态",
+      "编程",
+      "开放范围"
+    ],
+    "changes": [
+      "12 月 1 日起 API 标准价为每百万输入 4 美元、输出 20 美元，11 月优惠已结束",
+      "支持图片、音视频和文档输入，原生输出文字，电脑操作需另接执行环境"
+    ],
+    "issue": 7
+  },
+  {
+    "model": "kimi-k3-1-pro",
+    "label": "权重开放",
+    "date": "2026-11-04",
+    "url": "https://huggingface.co/moonshotai/Kimi-K3.1-Pro/tree/main",
+    "note": "11 月上旬已有完整权重可下载。这里采用 QwenCloud 在 11 月 4 日确认开放权重并开放托管的记录，仓库创建时间不能证明具体公开时刻。",
+    "changes": [
+      "下载前请核对官方仓库内的模型许可。",
+      "Kimi Code 上下文与会员条件和自行部署是两件事。",
+      "11 月 4 日平台记录：https://docs.qwencloud.com/changelog/models"
+    ],
+    "tags": [
+      "权重开放"
+    ],
+    "issue": 7
+  }
+]

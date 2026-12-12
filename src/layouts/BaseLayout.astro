@@ -8,13 +8,14 @@ import '../styles/content-pages.css';
 
 interface Props {
   title?: string;
+  cover?: string;
   description?: string;
   /** 用宽版容器（模型时间线、往期列表） */
   wide?: boolean;
   editorial?: boolean;
 }
 
-const { title, description, wide = false, editorial = true } = Astro.props;
+const { title, description, cover = 'horizon', wide = false, editorial = true } = Astro.props;
 
 const pageTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · ${SITE.org}`;
 const pageDesc = description ?? SITE.description;
@@ -48,7 +49,7 @@ const seg = '/' + (path.split('/').filter(Boolean)[0] ?? '');
     <meta name="twitter:card" content="summary_large_image" />
 
 
-    <meta property="og:image" content={new URL(link('/art/horizon.webp'), Astro.site)} />
+    <meta property="og:image" content={new URL(link('/art/' + cover + '.webp'), Astro.site)} />
     <link rel="icon" href={link('/sun.svg')} type="image/svg+xml" />
   </head>
   <body id="top">

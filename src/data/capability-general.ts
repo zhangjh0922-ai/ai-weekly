@@ -1,7 +1,9 @@
+import { claudeGeminiModels } from './capability-claude-gemini';
+import { gptModels, generalUpdates, verified } from './capability-updates';
 import type { CapabilityEvidence, CapabilityModel, CapabilityStatus } from './capability-types';
 
 // Read from the linked official pages on this date. Omitted cells are unverified,
-// not a claim that the capability is unavailable. Video means video generation.
+// not a claim that the capability is unavailable. Video input and generation are tracked separately.
 const checkedAt = '2026-11-04';
 type Source = readonly [url: string, label: string];
 const sources = {
@@ -19,7 +21,6 @@ const sources = {
   claudeFiles: ['https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool', 'Anthropic · 代码执行与文件'],
   claudeBrowser: ['https://platform.claude.com/docs/en/agents-and-tools/tool-use/browser-use-tool', 'Anthropic · 浏览器工具'],
   claudeComputer: ['https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool', 'Anthropic · 电脑操作工具'],
-  carbon: ['https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-carbon/', 'Google · Carbon 发布说明'],
   flash: ['https://aistudio.google.com/docs/models/gemini-3.8-flash', 'Google · Gemini 3.8 Flash 模型卡'],
   geminiComputer: ['https://aistudio.google.com/docs/computer-use', 'Google · Computer use'],
   kimi: ['https://www.kimi.com/news/kimi-k3-1-pro', 'Kimi · K3.1 Pro 发布说明'],
@@ -35,6 +36,9 @@ function evidence(source: Source, status: CapabilityStatus, detail: string): Cap
 }
 
 export const generalModels: CapabilityModel[] = [
+  ...gptModels,
+  ...claudeGeminiModels,
+  ...generalUpdates,
   {
     id: 'gpt-6-1-sol', name: 'GPT-6.1 Sol', org: 'OpenAI', kind: 'general',
     entry: 'OpenAI API / Codex',
@@ -48,6 +52,7 @@ export const generalModels: CapabilityModel[] = [
       image: evidence(sources.sol, 'tool', '调用图像生成工具；Sol 本身只输出文字。'),
       'audio-in': evidence(sources.sol, 'unsupported', '模型卡明确不支持音频输入。'),
       'audio-out': evidence(sources.sol, 'unsupported', '模型卡明确不支持音频输出。'),
+      'video-in': verified(...sources.sol)('unsupported', '该 API 型号不支持视频输入。'),
       video: evidence(sources.sol, 'unsupported', '模型卡明确不支持视频模态；不原生生成视频。'),
       tools: evidence(sources.sol, 'native', '可输出函数与 MCP 工具调用；调用由应用或执行器执行。'),
       browser: evidence(sources.openaiComputer, 'tool', '官方 Sol 示例使用浏览器驱动完成截图与点击。'),
@@ -67,6 +72,7 @@ export const generalModels: CapabilityModel[] = [
       image: evidence(sources.terra, 'tool', '支持调用图像生成工具，不是原生图像输出。'),
       'audio-in': evidence(sources.terra, 'unsupported', '模型卡明确不支持音频输入。'),
       'audio-out': evidence(sources.terra, 'unsupported', '模型卡明确不支持音频输出。'),
+      'video-in': verified(...sources.terra)('unsupported', '该 API 型号不支持视频输入。'),
       video: evidence(sources.terra, 'unsupported', '不原生生成视频；操作剪辑软件属于电脑工具能力。'),
       tools: evidence(sources.terra, 'native', '可输出函数与 MCP 工具调用；调用由应用或执行器执行。'),
       browser: evidence(sources.terraRelease, 'tool', '官方展示表单填写任务；实际操作需接入界面执行环境。'),
@@ -104,20 +110,12 @@ export const generalModels: CapabilityModel[] = [
     },
   },
   {
-    id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', org: 'Google DeepMind', kind: 'general',
-    entry: '受限合作方 / Fairwind 计划',
-    note: '受限开放：先向部分网络防御人员与可信合作方提供。公告尚不能证明普通用户可用或完整模态规格。',
-    capabilities: {
-      text: evidence(sources.carbon, 'native', '官方确认复杂推理与科学、工程问题分析能力。'),
-      code: evidence(sources.carbon, 'native', '面向长程软件工程、代码生成、漏洞定位与修复。'),
-    },
-  },
-  {
     id: 'gemini-3-8-flash', name: 'Gemini 3.8 Flash', org: 'Google DeepMind', kind: 'general',
     entry: 'Gemini API / AI Studio',
     note: '可通过 API 使用的通用 Flash。支持音视频理解；Flash TTS、图像与视频生成型号需另行选择。',
     capabilities: {
       text: evidence(sources.flash, 'native', '文字输入输出，约 1M 输入上下文。'),
+      'video-in': verified(...sources.flash)('native', '模型卡列出视频输入，可结合片段回答问题。'),
       vision: evidence(sources.flash, 'native', '模型卡列出图像与视频输入，输出为文字。'),
       search: evidence(sources.flash, 'tool', '支持 Google 搜索依据与 URL context。'),
       code: evidence(sources.flash, 'native', '面向长程软件工程；代码执行另由工具完成。'),
@@ -125,6 +123,7 @@ export const generalModels: CapabilityModel[] = [
       image: evidence(sources.flash, 'unsupported', '模型卡明确不支持图像生成。'),
       'audio-in': evidence(sources.flash, 'native', '可接收音频输入并用文字分析内容。'),
       'audio-out': evidence(sources.flash, 'unsupported', '模型卡明确不支持音频生成。'),
+      video: verified(...sources.flash)('unsupported', '该接口只输出文字，不能原生生成视频。'),
       tools: evidence(sources.flash, 'native', '支持函数调用输出；调用由应用或服务端执行器执行。'),
       browser: evidence(sources.geminiComputer, 'tool', '支持 browser 环境中的导航、点击与输入；动作需客户端执行。'),
       computer: evidence(sources.geminiComputer, 'tool', '支持桌面和移动界面操作；需实现客户端执行环境。'),
@@ -132,8 +131,8 @@ export const generalModels: CapabilityModel[] = [
   },
   {
     id: 'kimi-k3-1-pro', name: 'Kimi K3.1 Pro', org: 'Moonshot AI', kind: 'general',
-    entry: 'Kimi / Kimi Code / API',
-    note: '侧重代码、空间推理和长程工作。3D 建模依赖 Blender、CAD 等外部工具，不计作原生生图或生视频。',
+    entry: 'Kimi / Kimi Code / API / 开放权重',
+    note: '11 月已可下载权重。侧重代码、空间推理和长程工作。3D 建模依赖 Blender、CAD 等外部工具，不计作原生生图或生视频。',
     capabilities: {
       text: evidence(sources.kimi, 'native', '支持 1M 上下文，进行知识与财务分析、多步推理。'),
       vision: evidence(sources.kimi, 'native', '可理解草图和参考图中的形状、比例与空间关系。'),
@@ -150,7 +149,8 @@ export const generalModels: CapabilityModel[] = [
     capabilities: {
       text: evidence(sources.deepseek, 'native', '支持多轮对话、思考模式和推理强度控制。'),
       vision: evidence(sources.deepseek, 'native', '官方编码实现支持交错图像内容，并报告视觉理解评测。'),
-      search: evidence(sources.deepseekRelease, 'tool', '可配合 Search / Fetch 接口联网检索和抓取网页。'),
+      search: verified('https://api-docs.deepseek.com/news/news261113/', 'DeepSeek · 工具 API')('tool', '11 月 13 日开放联网搜索和网页读取工具，需要在应用里接入。'),
+      files: verified('https://api-docs.deepseek.com/news/news261113/', 'DeepSeek · 工具 API')('tool', '调用文件解析接口提取材料。未确认直接修改原文档或生成 Word 文件。'),
       code: evidence(sources.deepseekRelease, 'native', '支持端到端项目代码生成，包括游戏与 3D 场景开发。'),
       tools: evidence(sources.deepseek, 'native', '参考实现支持工具调用编码；调用由 Agent 框架或执行器执行。'),
     },
@@ -180,8 +180,10 @@ export const generalModels: CapabilityModel[] = [
   {
     id: 'minimax-m3-1-flash', name: 'MiniMax M3.1 Flash', org: 'MiniMax', kind: 'general',
     entry: 'MiniMax API / MiniMax Code',
-    note: '侧重低成本 Agent、编程与电脑操作。发布说明中的权重开放仍是后续计划。',
+    note: '侧重低成本 Agent、编程与电脑操作。官方已提供模型权重下载。',
     capabilities: {
+      vision: verified('https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash', 'MiniMax · 官方模型卡')('native', '可以结合图片和文字回答问题。'),
+      'video-in': verified('https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash', 'MiniMax · 官方模型卡')('native', '支持视频内容理解，输出为文字。'),
       text: evidence(sources.minimax, 'native', '支持复杂任务分析、多步规划与跨文档一致性处理。'),
       code: evidence(sources.minimax, 'native', '可理解代码、开发功能、修复问题；运行测试需要执行环境。'),
       files: evidence(sources.minimax, 'tool', '官方展示跨文档、文件与金融工作流，依赖工具执行。'),

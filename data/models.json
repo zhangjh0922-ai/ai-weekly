@@ -1,5 +1,1661 @@
 [
   {
+    "id": "gpt-6-3-astra",
+    "name": "GPT-6.3 Astra",
+    "org": "OpenAI",
+    "date": "2026-12-11",
+    "url": "https://openai.com/index/introducing-gpt-6-3-astra/",
+    "note": "面向编程、视觉设计和研究。在 ChatGPT Work、Codex 和 API 陆续开放。可直接分析录音，通过视频理解工具检查录屏中的片段。",
+    "tags": [
+      "多模态",
+      "编程",
+      "音频理解"
+    ],
+    "prev": "gpt-6-2-astra",
+    "changes": [
+      "Responses API 可直接接收音频，视频交给 video_read 工具按需查看。没有原生语音输出。",
+      "持续推理模式在 Responses API 进入测试，单轮最多可设 24 小时。Codex 的产品设置和限制另计。",
+      "标准短上下文每百万输入、输出 token 分别为 8、40 美元，沿用 6.2 Astra 的定价。",
+      "模型、录音、视频三个入口的开放范围可能不同，旧对话也可能仍在使用 6.2。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "canos-pst",
+    "name": "CANOS-PST",
+    "date": "2026-12-11",
+    "url": "https://deepmind.google/blog/canos-pst-and-canos-switch-easing-power-grid-congestion/",
+    "org": "Google DeepMind",
+    "issue": 7,
+    "tags": [
+      "电力系统",
+      "科学研究"
+    ],
+    "note": "面向输电网络的研究模型。辅助分析电力在不同线路之间的分配，以缓解输电拥堵。",
+    "changes": [
+      "与 CANOS-Switch 同期公开，研究面向电网运营场景，未确认面向公众提供服务"
+    ]
+  },
+  {
+    "id": "canos-switch",
+    "name": "CANOS-Switch",
+    "date": "2026-12-11",
+    "url": "https://deepmind.google/blog/canos-pst-and-canos-switch-easing-power-grid-congestion/",
+    "org": "Google DeepMind",
+    "issue": 7,
+    "tags": [
+      "电力系统",
+      "科学研究"
+    ],
+    "note": "研究不同网络连接方式对电网拥堵的影响。与同期的 CANOS-PST 关注不同类型的优化问题。",
+    "changes": [
+      "研究结果来自特定测试环境，实际系统中的运行效果还有待验证"
+    ]
+  },
+  {
+    "id": "gemini-transcribe-1",
+    "name": "Gemini Transcribe 1",
+    "org": "Google DeepMind",
+    "date": "2026-12-10",
+    "url": "https://aistudio.google.com/docs/models/gemini-transcribe-1",
+    "note": "把录音转为带逐词时间戳的文字。单次可接收最长 8 小时音频，开启说话人区分后单次上限为 15 分钟。",
+    "tags": [
+      "语音转写",
+      "音频"
+    ],
+    "prev": "gemini-3-5-transcribe",
+    "changes": [
+      "最多区分 8 位说话人，可加入最多 1,000 个自定义词条",
+      "支持最多 93 种语言，可用语音指令编辑已有文本",
+      "逐词时间戳与说话人区分需要启用 verbatim 逐字模式。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gemini-transcribe-live-1",
+    "name": "Gemini Transcribe Live 1",
+    "org": "Google DeepMind",
+    "date": "2026-12-10",
+    "url": "https://aistudio.google.com/docs/models/gemini-transcribe-live-1",
+    "note": "通过 Live API 边听边转成文字，支持 88 种语言。连续会话上限为 10 分钟。",
+    "tags": [
+      "语音转写",
+      "实时"
+    ],
+    "changes": [
+      "支持 8 kHz 和 16 kHz 在内的实时音频输入，可返回临时与最终转写",
+      "可添加最多 1,000 个自定义词条，多轮语音编辑与离线长录音转写的时长限制不同"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "alphafold-kinome",
+    "name": "AlphaFold Kinome",
+    "date": "2026-12-10",
+    "url": "https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/",
+    "org": "Google DeepMind",
+    "issue": 7,
+    "tags": [
+      "生命科学",
+      "科学研究"
+    ],
+    "note": "Google DeepMind 公布研究细胞内部信号网络的专用模型，用于帮助解释细胞间的生物学差异。",
+    "changes": [
+      "日期为研究公告发布日，未据此推定已开放通用 API 或可用于临床诊断"
+    ]
+  },
+  {
+    "id": "longcat-audiodit2",
+    "name": "LongCat-AudioDiT2",
+    "org": "美团",
+    "date": "2026-12-09",
+    "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B",
+    "note": "美团公开语音合成模型权重和推理接口，提供分块自回归、非自回归两种方案。",
+    "tags": [
+      "语音合成",
+      "开放权重"
+    ],
+    "changes": [
+      "官方仓库可核对 AR 2.5B 的权重上传日期。资料来源：https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/commits/main",
+      "另一方案为 NAR 3.5B。两类模型共用后训练与推理说明，见 https://github.com/meituan-longcat/LongCat-AudioDiT2"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "flux-3-1-video",
+    "name": "FLUX 3.1 Video",
+    "org": "Black Forest Labs",
+    "date": "2026-12-09",
+    "url": "https://bfl.ai/blog/flux-3-1-video",
+    "note": "可同时提供人物或商品照片、动作参考片段和配乐，生成带声音的视频。也能在已有视频上替换主体或调整构图。",
+    "tags": [
+      "视频生成",
+      "视频编辑",
+      "多模态"
+    ],
+    "changes": [
+      "BFL API 支持文生视频、图生视频、多参考生成和视频编辑，提供 fast 和 quality 两档。",
+      "可在提示词中分别说明用哪段视频参考动作、用哪张图片参考服装和场景。",
+      "发布日期见官方博客目录：https://bfl.ai/blog"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "ideogram-4-6-dev",
+    "name": "Ideogram 4.6 Dev",
+    "org": "Ideogram",
+    "date": "2026-12-09",
+    "url": "https://ideogram.ai/models/4.6-dev/",
+    "note": "Ideogram 发布 4.6 的开放权重编辑版，可在本地根据文字指令调整图中指定区域。",
+    "tags": [
+      "图像编辑",
+      "开放权重"
+    ],
+    "changes": [
+      "参数量约 93 亿。权重可下载，商用前需核对授权条件。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "qwen-audio-3-1-understanding",
+    "name": "Qwen-Audio-3.1-Understanding",
+    "org": "阿里通义",
+    "date": "2026-12-08",
+    "url": "https://docs.qwencloud.com/changelog/models",
+    "note": "QwenCloud 北京和新加坡上线音频理解模型，可把多人录音按说话人转写，并理解语音、环境声和音乐。",
+    "tags": [
+      "音频理解",
+      "语音识别"
+    ],
+    "changes": [
+      "适用于整理讨论和访谈时区分不同人的发言",
+      "区分说话人并不保证能辨认真实身份，引用前仍需回听"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gemini-nano-banana-3",
+    "name": "Gemini Nano Banana 3",
+    "org": "Google DeepMind",
+    "date": "2026-12-08",
+    "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
+    "note": "支持生成透明 PNG、分解图层和输出可编辑 SVG。Gemini 应用、Notebook 等产品陆续接入，开发者 API 仅面向付费层。",
+    "tags": [
+      "图像生成",
+      "图像编辑"
+    ],
+    "prev": "gemini-nano-banana-2-1",
+    "changes": [
+      "可在一次请求中拆出 3 至 6 张同尺寸的 PNG 图层，适合把海报中的元素分开调整",
+      "SVG 可保留文字与分组，具体功能在不同产品中的开放情况有区别",
+      "模型支持图片、视频和文字输入，输出图片和文字，最高可到 8K"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "cohere-transcribe-2",
+    "name": "Cohere Transcribe 2",
+    "org": "Cohere",
+    "date": "2026-12-07",
+    "url": "https://cohere.com/blog/transcribe-2",
+    "note": "多语言录音转写支持自动识别语言和逐词时间戳，可在逐字保留与整理口语之间切换。",
+    "tags": [
+      "语音转写",
+      "开放权重"
+    ],
+    "changes": [
+      "权重按 Apache 2.0 发布，可自行部署，也可通过 Cohere API 等入口使用。",
+      "处理访谈时可用逐词时间戳回到原录音，核对人名和引用。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "cohere-transcribe-2-nano",
+    "name": "Cohere Transcribe 2 Nano",
+    "org": "Cohere",
+    "date": "2026-12-07",
+    "url": "https://cohere.com/blog/transcribe-2",
+    "note": "与 Transcribe 2 一同发布的 4.5 亿参数版本，便于资源受限的设备在本地转写录音。",
+    "tags": [
+      "语音转写",
+      "开放权重",
+      "端侧"
+    ],
+    "changes": [
+      "按 Apache 2.0 发布权重，面向离线转写和低资源场景。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "happywan",
+    "name": "HappyWan",
+    "org": "阿里通义",
+    "date": "2026-12-07",
+    "url": "https://docs.qwencloud.com/changelog/models",
+    "note": "QwenCloud 和 Runway 接入 HappyWan，支持用文字、首尾帧或多种参考素材生成视频，也可续写已有片段。",
+    "tags": [
+      "视频生成",
+      "多模态"
+    ],
+    "changes": [
+      "平台提供 480p、720p 和 1080p，单次最长 45 秒",
+      "Runway Dev 支持图像、声音和视频参考，计费需考虑输入和输出时长。资料来源：https://docs.dev.runwayml.com/changelog/"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "happywan-prime",
+    "name": "HappyWan Prime",
+    "org": "阿里通义",
+    "date": "2026-12-07",
+    "url": "https://docs.qwencloud.com/changelog/models",
+    "note": "HappyWan 加速版与标准版同日在 QwenCloud、Runway 上架，适合先快速生成不同版本，再挑选合适的镜头。",
+    "tags": [
+      "视频生成",
+      "多模态"
+    ],
+    "changes": [
+      "QwenCloud 将其描述为与标准版功能相同的快速档，未据此认定为独立训练的权重",
+      "12 月 8 日美国部署另有 happywan-prime-us 入口"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "search-asr",
+    "name": "Search-ASR",
+    "org": "阿里通义",
+    "date": "2026-12-06",
+    "url": "https://huggingface.co/FunAudioLLM/Search-ASR",
+    "note": "通义音频团队发布可借助检索识别人名、机构名等专有词的语音转写模型。",
+    "tags": [
+      "语音识别",
+      "联网检索",
+      "开放权重"
+    ],
+    "changes": [
+      "模型针对需要补充外部信息的转写场景训练，实际检索取决于工具配置",
+      "日期按官方仓库的模型发布提交。资料来源：https://huggingface.co/FunAudioLLM/Search-ASR/commits/main"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "nemotron-3-5-bolt-e2b-2gb",
+    "name": "Nemotron 3.5 Bolt E2B 2GB",
+    "org": "NVIDIA",
+    "date": "2026-12-04",
+    "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-2GB",
+    "note": "面向消费设备和嵌入式助手的量化文本模型，侧重低内存下的指令跟随和多轮工具调用。",
+    "tags": [
+      "开放权重",
+      "端侧",
+      "工具调用"
+    ],
+    "changes": [
+      "基于 Gemma 4 E2B，模型卡标注 50 亿总参数、20 亿有效参数。",
+      "输入和输出均为文本。若要做成语音助手，还需连接语音识别和合成模块。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "sico-gui-9b",
+    "name": "Sico-GUI-9B",
+    "org": "Microsoft",
+    "date": "2026-12-04",
+    "url": "https://huggingface.co/microsoft/Sico-GUI-9B",
+    "note": "读取 Android 手机截图，给出点击、输入、滚动和导航等结构化动作。需要配套程序在手机上执行。",
+    "tags": [
+      "开放权重",
+      "手机操作",
+      "多模态"
+    ],
+    "changes": [
+      "基于 Qwen3.5-9B 微调，模型卡列出同系列 0.8B、2B、4B 和 9B 四档。",
+      "时间采用模型卡的权重发布日期，早于此的 11 月 30 日是技术报告公布日。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "chronos-3",
+    "name": "Chronos-3",
+    "org": "Amazon",
+    "date": "2026-12-04",
+    "url": "https://www.amazon.science/blog/introducing-chronos-3-steering-forecasts-with-natural-language",
+    "note": "Amazon Science 公布新一代时间序列预测模型。除了历史数值，还可以补充节假日等文字背景，让预测考虑额外事件。",
+    "tags": [
+      "时间序列",
+      "预测"
+    ],
+    "changes": [
+      "新增汇总预测，可计算一段时间内的合计、最大值和最小值。",
+      "日期取 Amazon Science 公告。项目仓库在 12 月 6 日另列发布记录。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "sico-gui-4b",
+    "name": "Sico-GUI-4B",
+    "org": "Microsoft",
+    "date": "2026-12-04",
+    "url": "https://huggingface.co/microsoft/Sico-GUI-4B",
+    "note": "基于 Qwen3.5-4B 微调的 Android 界面智能体，能从屏幕截图生成下一步操作。",
+    "tags": [
+      "开放权重",
+      "手机操作",
+      "多模态"
+    ],
+    "changes": [
+      "动作包括点击、输入、滑动和页面导航。操作是否完成需结合执行器和后续界面判断。",
+      "采用 MIT 许可，手机操作能力不代表支持桌面系统。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "sico-gui-2b",
+    "name": "Sico-GUI-2B",
+    "org": "Microsoft",
+    "date": "2026-12-04",
+    "url": "https://huggingface.co/microsoft/Sico-GUI-2B",
+    "note": "基于 Qwen3.5-2B 微调的 Android 界面智能体，能从屏幕截图生成下一步操作。",
+    "tags": [
+      "开放权重",
+      "手机操作",
+      "多模态"
+    ],
+    "changes": [
+      "动作包括点击、输入、滑动和页面导航。操作是否完成需结合执行器和后续界面判断。",
+      "采用 MIT 许可，手机操作能力不代表支持桌面系统。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "sico-gui-0-8b",
+    "name": "Sico-GUI-0.8B",
+    "org": "Microsoft",
+    "date": "2026-12-04",
+    "url": "https://huggingface.co/microsoft/Sico-GUI-0.8B",
+    "note": "基于 Qwen3.5-0.8B 微调的 Android 界面智能体，能从屏幕截图生成下一步操作。",
+    "tags": [
+      "开放权重",
+      "手机操作",
+      "多模态"
+    ],
+    "changes": [
+      "动作包括点击、输入、滑动和页面导航。操作是否完成需结合执行器和后续界面判断。",
+      "采用 MIT 许可，手机操作能力不代表支持桌面系统。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "qwen4-35b-a3b",
+    "name": "Qwen4-35B-A3B",
+    "org": "阿里通义",
+    "date": "2026-12-04",
+    "url": "https://github.com/QwenLM/Qwen4#news",
+    "note": "通义开放 Qwen4 的 35B 稀疏专家模型权重，支持文字、图像与视频输入，输出文字。",
+    "tags": [
+      "开放权重",
+      "多模态",
+      "长上下文"
+    ],
+    "changes": [
+      "每个 token 约激活 3B 参数，支持 1M 上下文。QwenCloud 同日提供托管版",
+      "12 月 7 日更新多 token 预测模块，主模型权重未变。资料来源：https://huggingface.co/Qwen/Qwen4-35B-A3B"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "vidu-q4-preview",
+    "name": "Vidu Q4 Preview",
+    "org": "生数科技",
+    "date": "2026-12-03",
+    "url": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+    "note": "阿里云百炼上架图生视频与参考生视频两个入口，支持生成 3 至 16 秒的片段，最高 4K。",
+    "tags": [
+      "视频生成",
+      "平台接入"
+    ],
+    "changes": [
+      "参考模式可以同时输入 1 至 15 张图片。",
+      "此处采用百炼北京地域的上架日期。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "mistral-crash-dynamics",
+    "name": "Mistral Crash Dynamics（Crashtral）",
+    "org": "Mistral AI",
+    "date": "2026-12-03",
+    "url": "https://mistral.ai/news/mistral-crash-dynamics/",
+    "note": "Mistral 预览用于预测车辆正面碰撞结构形变的物理模型，面向汽车工程设计。",
+    "tags": [
+      "科学研究",
+      "早期预览"
+    ],
+    "changes": [
+      "公告阶段为早期预览，权重计划于 2027 年 1 月公开。",
+      "这是特定工程任务的模型，不能据此推断其能处理任意物理仿真。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "mai-transcribe-2-5",
+    "name": "MAI Transcribe 2.5",
+    "org": "Microsoft",
+    "date": "2026-12-03",
+    "url": "https://microsoft.ai/news/mai-transcribe-2-5/",
+    "note": "更新多人会议语音转写，支持 65 种语言，可提供最多一万个关键词，帮助识别姓名和专业术语。",
+    "tags": [
+      "语音转写",
+      "办公"
+    ],
+    "changes": [
+      "支持说话人区分和关键词提示。",
+      "微软列出的入口包括 Microsoft Foundry、OpenRouter、Microsoft Labs 和 Vercel。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "minimax-m4",
+    "name": "MiniMax M4",
+    "org": "MiniMax",
+    "date": "2026-12-03",
+    "url": "https://www.minimax.io/blog/m4",
+    "note": "MiniMax 发布原生多模态旗舰 M4，支持 1M 上下文，面向跨文件编程、网站制作和长时间任务。",
+    "tags": [
+      "多模态",
+      "编程",
+      "智能体"
+    ],
+    "changes": [
+      "官方列出总参数 2.74 万亿，每个 token 激活 660 亿。发布日期：https://platform.minimax.io/docs/release-notes/models",
+      "通过 MiniMax Code 可配合项目文件、终端和浏览器工作。公告将开放权重列为后续计划"
+    ],
+    "issue": 7,
+    "prev": "minimax-m3"
+  },
+  {
+    "id": "minicpm5-15b-a2-5b",
+    "name": "MiniCPM5-15B-A2.5B",
+    "org": "OpenBMB（面壁智能）",
+    "date": "2026-12-03",
+    "url": "https://github.com/OpenBMB/MiniCPM#changelog",
+    "note": "MiniCPM5 新增稀疏专家版本，总参数 15B，每个 token 激活约 2.5B。",
+    "tags": [
+      "端侧模型",
+      "开放权重"
+    ],
+    "changes": [
+      "仓库同时提供部署和微调相关的 Agent Skills",
+      "模型实际内存占用还与权重精度和上下文有关。模型卡：https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "flux-3-1-image",
+    "name": "FLUX 3.1 Image",
+    "org": "Black Forest Labs",
+    "date": "2026-12-03",
+    "url": "https://bfl.ai/blog/flux-3-1",
+    "note": "支持文生图、多参考图与局部编辑。先用画笔圈出要动的区域，再描述想换的材质、颜色或图案。",
+    "tags": [
+      "图像生成",
+      "图像编辑"
+    ],
+    "changes": [
+      "提供 fast 和 quality 两档，可根据出图数量、排版和细节需要选择。",
+      "可生成 100 万至 1600 万像素的图片，蒙版用于限定可编辑的范围。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "vidu-i2-5-fos",
+    "name": "Vidu I2.5 Fos",
+    "org": "生数科技",
+    "date": "2026-12-02",
+    "url": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+    "note": "百炼上架 Vidu 的图像生成和编辑接口，可指定尺寸、一次生成多张图片。",
+    "tags": [
+      "图片生成",
+      "平台接入"
+    ],
+    "changes": [
+      "支持参考图、透明背景和多种输出格式。",
+      "此处采用百炼北京地域的上架日期。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "vidu-i2-5-solis",
+    "name": "Vidu I2.5 Solis",
+    "org": "生数科技",
+    "date": "2026-12-02",
+    "url": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+    "note": "与 Fos 在百炼同日上架，可根据提示词或参考图生成图片，也可编辑已有图片。",
+    "tags": [
+      "图片生成",
+      "平台接入"
+    ],
+    "changes": [
+      "平台列出透明背景和多种输出格式。",
+      "此处采用百炼北京地域的上架日期。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gemini-4-live",
+    "name": "Gemini 4 Live",
+    "org": "Google DeepMind",
+    "date": "2026-12-02",
+    "url": "https://aistudio.google.com/docs/models/gemini-4-live",
+    "note": "实时对话、视频观察和后台推理合并到一个 Live API 入口。开发者可在快速对话与更深度的多步处理之间选择。",
+    "tags": [
+      "实时语音",
+      "多模态"
+    ],
+    "prev": "gemini-3-8-live",
+    "changes": [
+      "支持文字、图片、声音与视频输入，返回文字或声音",
+      "可在会话中更新指令和工具，较高思考档位支持异步调用工具"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gemini-4-live-translate",
+    "name": "Gemini 4 Live Translate",
+    "org": "Google DeepMind",
+    "date": "2026-12-02",
+    "url": "https://aistudio.google.com/docs/models/gemini-4-live-translate",
+    "note": "流式语音翻译，支持 70 多种语言，可同时返回翻译后的语音和文本记录。",
+    "tags": [
+      "同传",
+      "实时语音"
+    ],
+    "changes": [
+      "单次会话最长 60 分钟，持续无输入时适用更短的超时限制",
+      "可以沿用说话人的声音特征，或选择预置声音"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "amazon-ergo-1-0",
+    "name": "Amazon Ergo-1.0",
+    "org": "Amazon",
+    "date": "2026-12-01",
+    "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html",
+    "note": "Amazon 在 Bedrock 上线开放权重的 Ergo-1.0，面向编程和需要反复调用工具的长任务。",
+    "tags": [
+      "开放权重",
+      "编程",
+      "工具调用"
+    ],
+    "changes": [
+      "1.1 万亿总参数，每个 token 激活 550 亿参数，支持 100 万 token 上下文和最多 128K 输出。",
+      "模型卡列出文本输入与输出，可下载权重自行部署。能通过工具做事并不代表能直接读取截图。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "step-5",
+    "name": "Step 5",
+    "org": "阶跃星辰",
+    "date": "2026-12-01",
+    "url": "https://www.stepfun.com/news/step-5",
+    "note": "阶跃发布 Step 5 正式版。在 Preview 架构基础上优化推理效率，重点关注实际工作中完成任务所需的 token 用量。",
+    "tags": [
+      "推理",
+      "正式版"
+    ],
+    "changes": [
+      "日期按阶跃官方发布日，先前的 Step 5 Preview 另有记录",
+      "对比不同版本时需同时检查答案正确性、工具开销和耗时",
+      "百炼列出图文、视频输入和 1M 上下文：https://help.aliyun.com/zh/model-studio/newly-released-models"
+    ],
+    "issue": 7,
+    "prev": "step-5-preview"
+  },
+  {
+    "id": "unlimited-svg",
+    "name": "Unlimited-SVG",
+    "org": "百度",
+    "date": "2026-12-01",
+    "url": "https://huggingface.co/baidu/Unlimited-SVG",
+    "note": "百度公布把位图重绘为结构化、可编辑 SVG 的多模态模型，可用于继续修改图标和插画。",
+    "tags": [
+      "图像理解",
+      "矢量图",
+      "开放权重"
+    ],
+    "changes": [
+      "模型卡明确 12 月 1 日公布项目和演示入口",
+      "生成的路径与图层是对原图的重建，具体结构需要在编辑器内检查"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "hyff-v1-5",
+    "name": "HyFF V1.5",
+    "org": "腾讯",
+    "date": "2026-12-01",
+    "url": "https://github.com/Tencent-Hunyuan/Hyra-results#news",
+    "note": "腾讯 Hyra 更新面向分子与无机材料模拟的力场模型，提供 Flash 和 Pro 两类配置。",
+    "tags": [
+      "科学研究",
+      "材料模拟"
+    ],
+    "changes": [
+      "官方仓库同时给出预测误差和模拟速度，方便按任务比较计算成本",
+      "不同数据集上的指标不可直接换算为模拟精度保证"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "sing-vl-s1-27b",
+    "name": "Sing VL S1 27B",
+    "org": "蚂蚁百灵",
+    "date": "2026-12-01",
+    "url": "https://huggingface.co/inclusionAI/SingVL_S1_27B",
+    "note": "官方仓库提供多模态决策模型与推理示例。它可根据文字、结构化数据和最多四张图片，在给定选项中做判断。",
+    "tags": [
+      "多模态",
+      "决策",
+      "开放权重"
+    ],
+    "changes": [
+      "以 Qwen3.5-27B 为基础，按问题对候选标签进行打分",
+      "记录官方仓库发布模型与示例的提交日期。资料来源：https://huggingface.co/inclusionAI/SingVL_S1_27B/commits/main"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "cellgemma",
+    "name": "CellGemma",
+    "date": "2026-12-01",
+    "url": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/",
+    "org": "Google DeepMind",
+    "issue": 7,
+    "tags": [
+      "生命科学",
+      "科学研究"
+    ],
+    "note": "Google DeepMind 发布面向细胞反应研究的开放模型，主要应用方向为癌症研究。",
+    "changes": [
+      "官方公布模型权重，研究性预测不能视作临床疗效结论"
+    ]
+  },
+  {
+    "id": "mistral-multimodal-embed",
+    "name": "Mistral Multimodal Embed（Clipstral）",
+    "org": "Mistral AI",
+    "date": "2026-11-30",
+    "url": "https://mistral.ai/news/mistral-multimodal-embed/",
+    "note": "把多语言文字、图片和视频片段映射到同一个向量空间，便于用一句话搜索相册或视频素材。",
+    "tags": [
+      "开放权重",
+      "多模态",
+      "检索"
+    ],
+    "changes": [
+      "12 亿参数，支持保留图像和视频片段原本的分辨率与宽高比。",
+      "权重和推理代码按 Apache 2.0 公开。检索结果仍需要应用建立索引并展示。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "nemotron-3-5-rerank-1b",
+    "name": "Nemotron 3.5 Rerank 1B",
+    "org": "NVIDIA",
+    "date": "2026-11-30",
+    "url": "https://huggingface.co/nvidia/Nemotron-3.5-Rerank-1B-BF16",
+    "note": "给定一个问题，重新排列已经检索出的文字和文档页面。候选页可以包含图表或信息图。",
+    "tags": [
+      "开放权重",
+      "文档检索",
+      "多模态"
+    ],
+    "changes": [
+      "模型输出相关性分值，可用于决定把哪几页交给问答模型。",
+      "模型卡在多语种文字和页面图片检索评测中均列出了中文。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "seed-audio-1-5",
+    "name": "Seed Audio 1.5",
+    "org": "字节跳动 Seed",
+    "date": "2026-11-30",
+    "url": "https://seed.bytedance.com/en/seedaudio1_5",
+    "note": "字节更新音频创作模型，可将对白、音效和环境声分轨输出，方便后期单独调节。",
+    "tags": [
+      "音频生成",
+      "视频配音"
+    ],
+    "changes": [
+      "官方展示了按角色或声音类别进一步拆分音轨的方式",
+      "支持超过 30 种语言的视频配音。页面展示的效果不等于所有产品入口都已开放"
+    ],
+    "issue": 7,
+    "prev": "seed-audio-1-0"
+  },
+  {
+    "id": "ming-image-0-2-design",
+    "name": "Ming-Image-0.2-Design",
+    "org": "蚂蚁百灵",
+    "date": "2026-11-27",
+    "url": "https://developer.ant-ling.com/en/docs/getting-started/changelog/",
+    "note": "蚂蚁百灵开放新版设计图生成与编辑接口，面向电商主图、界面草稿和空间效果图。",
+    "tags": [
+      "图片编辑",
+      "图像生成",
+      "开放权重"
+    ],
+    "changes": [
+      "11 月 27 日是该平台 API 上线日，兼容 images/generations 和 images/edits 两类调用",
+      "模型卡另列了复杂构图、光照和文字渲染方面的改动。资料来源：https://huggingface.co/inclusionAI/Ming-Image-0.2-Design"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "qwen-decision-model",
+    "name": "Decision Model",
+    "org": "阿里通义",
+    "date": "2026-11-25",
+    "url": "https://docs.qwencloud.com/changelog/models",
+    "note": "QwenCloud 上架正式版结构化决策模型，可根据文字、图片或业务上下文同时完成分类、判断和打分。",
+    "tags": [
+      "结构化输出",
+      "分类"
+    ],
+    "changes": [
+      "可用于工单分流和结果验收，输出包括概率分布和置信度",
+      "记录新加坡与北京的服务开放日期。平台此前已提供预览版本"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "ling-3-2-air",
+    "name": "Ling-3.2-air",
+    "org": "蚂蚁百灵",
+    "date": "2026-11-24",
+    "url": "https://developer.ant-ling.com/en/docs/getting-started/changelog/",
+    "note": "百灵开放 Air 版多模态模型权重，可读图片、视频和专业文档，面向多步流程及代码仓库问题。",
+    "tags": [
+      "多模态",
+      "开放权重",
+      "编程"
+    ],
+    "changes": [
+      "总参数 124B，每个 token 激活 5.5B，上下文 1M",
+      "官方模型卡及部署示例：https://huggingface.co/inclusionAI/Ling-3.2-air"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "hy-mt3",
+    "name": "Hy-MT3 系列",
+    "org": "腾讯",
+    "date": "2026-11-24",
+    "url": "https://github.com/Tencent-Hunyuan/Hy-MT3",
+    "note": "腾讯开放第三代混元翻译模型，语言覆盖从上一代的 38 种扩展至 102 种。",
+    "tags": [
+      "翻译",
+      "开放权重"
+    ],
+    "changes": [
+      "提供 1.8B、7B 和 30B-A3B 三种尺寸，后者采用稀疏专家架构",
+      "同步提供 TransRubric 评测资源，可进一步检查漏译、术语和格式限制"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "xing4-1-preview",
+    "name": "星辰 Xing4.1 Preview",
+    "org": "中国电信",
+    "date": "2026-11-23",
+    "url": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+    "note": "百炼上架星辰 4.1 预览版，面向长文档、企业知识库和多步规划。",
+    "tags": [
+      "推理",
+      "平台接入"
+    ],
+    "changes": [
+      "该入口列出 1M 上下文及工具调用能力。",
+      "此处采用百炼北京地域的上架日期。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "qwen-audio-3-1-captioner",
+    "name": "Qwen-Audio-3.1-Captioner",
+    "org": "阿里通义",
+    "date": "2026-11-23",
+    "url": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+    "note": "百炼上架音频标注模型，可记录说话人、时间点、音乐和环境声。",
+    "tags": [
+      "音频理解",
+      "语音转写"
+    ],
+    "changes": [
+      "支持区分说话声与背景音。",
+      "此处采用百炼北京地域的上架日期。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "glm-5-4",
+    "name": "GLM-5.4",
+    "org": "Z.ai（智谱）",
+    "date": "2026-11-23",
+    "url": "https://z.ai/blog/glm-5.4?lang=en",
+    "note": "智谱用循环 Transformer 架构更新旗舰模型，恢复图像输入，可结合界面和渲染结果修改代码。",
+    "tags": [
+      "多模态",
+      "编程",
+      "智能体"
+    ],
+    "changes": [
+      "11 月 23 日进入 ZCode 的 Coding Plan。版本说明：https://zcode.z.ai/en/changelog",
+      "12 月 4 日接入 QwenCloud。该平台列出图文输入、文字输出，1M 上下文和 128K 输出上限。资料来源：https://docs.qwencloud.com/changelog/models"
+    ],
+    "issue": 7,
+    "prev": "glm-5-3"
+  },
+  {
+    "id": "qwen-audio-3-1-live",
+    "name": "Qwen-Audio-3.1-Live",
+    "org": "阿里通义",
+    "date": "2026-11-23",
+    "url": "https://docs.qwencloud.com/changelog/models",
+    "note": "通义实时语音模型可在后台任务执行期间继续和用户交谈，等应用或其他模型处理完成后再口头反馈结果。",
+    "tags": [
+      "实时语音",
+      "智能体"
+    ],
+    "changes": [
+      "语音模型负责持续对话，后台应用负责执行具体任务",
+      "这里记录 QwenCloud 上线时间。实际响应速度还受外部任务和网络影响"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "hunyuan-3d-3-1-pro",
+    "name": "Hunyuan 3D 3.1 Pro",
+    "org": "腾讯",
+    "date": "2026-11-23",
+    "url": "https://docs.dev.runwayml.com/changelog/",
+    "note": "Runway Dev 接入混元 3D 3.1 Pro，可由文字描述或同一物体的多张视图生成 GLB 格式的三维网格。",
+    "tags": [
+      "三维生成",
+      "图像理解"
+    ],
+    "changes": [
+      "图像入口可提供 1 至 8 张视图，可选纯几何或 PBR 材质",
+      "记录的是 Runway 开发平台接入日期，输出为网格文件"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "macaron-v1-1-venti-pro",
+    "name": "Macaron V1.1 Venti Pro",
+    "org": "MindLab",
+    "date": "2026-11-20",
+    "url": "https://docs.qwencloud.com/changelog/models",
+    "note": "QwenCloud 新加坡国际部署新增 Macaron V1.1 Venti Pro，支持图像理解和 1M 上下文。",
+    "tags": [
+      "多模态",
+      "编程",
+      "智能体"
+    ],
+    "changes": [
+      "可用于结合界面截图处理编程和交互设计任务",
+      "记录平台接入日，支持兼容 OpenAI 与 Anthropic 的 API"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "hyeeg",
+    "name": "HyEEG",
+    "org": "腾讯",
+    "date": "2026-11-20",
+    "url": "https://github.com/Tencent-Hunyuan/Hyra-results#news",
+    "note": "腾讯 Hyra 公布三种规模的脑电信号基础模型，研究不同电极布置下如何复用信号表示。",
+    "tags": [
+      "科学研究",
+      "信号处理"
+    ],
+    "changes": [
+      "官方发布记录为 11 月 20 日，属于专用研究模型",
+      "评测以仓库列出的冻结特征实验为准，不代表实际产品效果"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "ideogram-4-6",
+    "name": "Ideogram 4.6",
+    "org": "Ideogram",
+    "date": "2026-11-19",
+    "url": "https://ideogram.ai/models/4.6/",
+    "note": "更新图片生成和连续编辑能力。可从参考图出发做海报，再用蒙版指定需要修改的区域。",
+    "tags": [
+      "图像生成",
+      "图像编辑"
+    ],
+    "changes": [
+      "Generate 接口最多接受 5 张参考图，Precise Edit 支持可选蒙版。",
+      "最高支持 4K 输出，最低质量档上限为 2K。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "pixverse-v6-max",
+    "name": "PixVerse V6 Max",
+    "org": "爱诗科技",
+    "date": "2026-11-18",
+    "url": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+    "note": "百炼接入文生视频与图生视频，单段最长 15 秒，可生成带声音的画面。",
+    "tags": [
+      "视频生成",
+      "平台接入"
+    ],
+    "changes": [
+      "列出 360p 至 1080p 多档输出。",
+      "此处采用百炼北京地域的上架日期。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gemini-4-neon",
+    "name": "Gemini 4 Neon",
+    "org": "Google DeepMind",
+    "date": "2026-11-18",
+    "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/",
+    "note": "面向软件工程与资料分析，兼顾复杂任务和响应速度。付费 API、Gemini 应用和 Antigravity 的对应订阅入口陆续开放。",
+    "tags": [
+      "多模态",
+      "编程",
+      "推理"
+    ],
+    "changes": [
+      "应用与 Antigravity 面向 Google AI Pro、Ultra 用户",
+      "统一输入输出窗口约 100 万 token，提供四档思考强度",
+      "API 标准价每百万输入、输出 token 分别为 3、15 美元"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gpt-6-2-astra",
+    "name": "GPT-6.2 Astra",
+    "org": "OpenAI",
+    "date": "2026-11-17",
+    "url": "https://openai.com/index/introducing-gpt-6-2-astra-sol/",
+    "note": "与 Sol 同日进入 ChatGPT Work、Codex 和 API。侧重复杂推理、代码工程和文档修改，图文输入、文字输出。",
+    "tags": [
+      "推理",
+      "编程",
+      "电脑操作"
+    ],
+    "prev": "gpt-6-astra",
+    "changes": [
+      "上下文窗口 105 万 token，单次输入最多 92.2 万，输出最多 12.8 万。",
+      "Responses API 支持电脑操作和多智能体测试功能，操作仍需应用执行。",
+      "标准短上下文每百万输入、输出 token 分别为 8、40 美元。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gpt-6-2-sol",
+    "name": "GPT-6.2 Sol",
+    "org": "OpenAI",
+    "date": "2026-11-17",
+    "url": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+    "note": "为日常编程、多步骤任务和批量调用提供较低成本的选择。11 月 17 日进入 Work、Codex 与 API，23 日起部分 Chat 账号也用上针对对话调整的版本。",
+    "tags": [
+      "推理",
+      "编程",
+      "工具调用"
+    ],
+    "prev": "gpt-6-1-sol",
+    "changes": [
+      "图文输入、文字输出，支持 105 万 token 上下文。工具调用须通过 Responses API。",
+      "标准短上下文每百万输入、输出 token 分别为 2、10 美元。长上下文和加速模式费率不同。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "mai-code-2",
+    "name": "MAI Code 2",
+    "org": "Microsoft",
+    "date": "2026-11-17",
+    "url": "https://microsoft.ai/news/introducing-mai-code-2-and-mai-code-2-flash/",
+    "note": "面向日常软件开发，支持跨文件修改、排错和前端可视化任务，已进入 GitHub Copilot。",
+    "tags": [
+      "编程",
+      "智能体"
+    ],
+    "changes": [
+      "微软将日常代码任务列为主要目标，也针对仪表盘和数据可视化做了优化。",
+      "官方明确说明并未专门针对基础研究和超长周期的智能体工作优化。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "mai-code-2-flash",
+    "name": "MAI Code 2 Flash",
+    "org": "Microsoft",
+    "date": "2026-11-17",
+    "url": "https://microsoft.ai/news/introducing-mai-code-2-and-mai-code-2-flash/",
+    "note": "侧重频繁的小改动，包括解释代码、修改局部实现和常规修复。",
+    "tags": [
+      "编程",
+      "低延迟"
+    ],
+    "changes": [
+      "与 MAI Code 2 同日进入 GitHub Copilot。",
+      "发布时在 Microsoft Foundry 仅限受邀预览。",
+      "微软还介绍了针对 Microsoft 365 与 Fabric IQ 工作优化的 MAI Work Flash。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "mai-image-2-7",
+    "name": "MAI Image 2.7",
+    "org": "Microsoft",
+    "date": "2026-11-17",
+    "url": "https://microsoft.ai/news/introducing-mai-image-2-7/",
+    "note": "支持从文字生成图片，也能连续修改物体的颜色、材质和位置。发布时在 Microsoft Foundry 开放公开预览。",
+    "tags": [
+      "图像生成",
+      "图像编辑"
+    ],
+    "changes": [
+      "可在已有图片上继续调整局部内容，支持透明背景输出。",
+      "MAI Labs 的交互画布使用同日公布的 Flash 版本。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "mai-image-2-7-flash",
+    "name": "MAI Image 2.7 Flash",
+    "org": "Microsoft",
+    "date": "2026-11-17",
+    "url": "https://microsoft.ai/news/introducing-mai-image-2-7/",
+    "note": "面向批量出图和快速修改，驱动 MAI Labs 的 Canvas 交互画布。",
+    "tags": [
+      "图像生成",
+      "图像编辑"
+    ],
+    "changes": [
+      "支持文生图、编辑现有图像和生成透明背景。",
+      "在 Microsoft Foundry 以公开预览形式提供。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "mai-realtime-1",
+    "name": "MAI Realtime 1",
+    "org": "Microsoft",
+    "date": "2026-11-17",
+    "url": "https://microsoft.ai/news/introducing-mai-realtime-1/",
+    "note": "面向实时语音对话，可通过企业工具处理对话中的任务。",
+    "tags": [
+      "语音输入",
+      "语音输出",
+      "工具调用"
+    ],
+    "changes": [
+      "支持语音到语音交互，并可按提示调整角色与语气。",
+      "发布时可在 MAI Labs 体验，Microsoft Foundry 需申请受限预览。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "mai-cyber-2-flash",
+    "name": "MAI Cyber 2 Flash",
+    "org": "Microsoft",
+    "date": "2026-11-17",
+    "url": "https://microsoft.ai/news/introducing-mai-cyber-2-flash/",
+    "note": "微软在 Ignite 公布面向企业软件安全团队的专用模型，重点是降低持续运行的费用。",
+    "tags": [
+      "企业应用",
+      "专用模型"
+    ],
+    "changes": [
+      "官方将其定位为安全防御应用，公告中的费用对比依赖指定任务。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "decision-1-1",
+    "name": "Decision 1.1",
+    "org": "Microsoft",
+    "date": "2026-11-17",
+    "url": "https://microsoft.ai/news/microsoft-ignite-2026/",
+    "note": "微软在 Ignite 介绍的路由模型，应用可用它判断哪些请求需要交给更大的模型。",
+    "tags": [
+      "模型路由",
+      "企业应用"
+    ],
+    "changes": [
+      "路由结果决定后续使用的模型。最终回答和成本也取决于实际接入的模型与规则。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "dragon-copilot-transcribe",
+    "name": "Dragon Copilot Transcribe",
+    "org": "Microsoft",
+    "date": "2026-11-17",
+    "url": "https://microsoft.ai/news/microsoft-ignite-2026/",
+    "note": "微软在 Ignite 介绍了 Dragon Copilot 已部署的专用语音转写模型，面向医患对话记录。",
+    "tags": [
+      "语音转写",
+      "垂直应用"
+    ],
+    "changes": [
+      "基于 MAI Transcribe 2。日期采用官方集中介绍日，当时已在 Dragon Copilot 中使用。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "kling-4-0-image",
+    "name": "Kling 4.0 Image",
+    "org": "快手可灵",
+    "date": "2026-11-17",
+    "url": "https://runwayml.com/changelog",
+    "note": "Runway 付费版接入可灵 4.0 图像模型，可用文字或图片生成静态图像，最多参考 10 张图。",
+    "tags": [
+      "图像生成",
+      "多图参考"
+    ],
+    "changes": [
+      "该入口提供 2K、4K 和 8K 分辨率及八种画幅",
+      "这里记录 Runway 的图片生成入口，视频版 Kling 4.0 单独收录"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "omni-moderation-csam-latest",
+    "name": "OpenAI CSAM Image Classifier",
+    "org": "OpenAI",
+    "date": "2026-11-16",
+    "url": "https://developers.openai.com/api/docs/changelog/",
+    "note": "面向获批机构免费提供的儿童安全图像分类器，用于安排人工审核的优先顺序。",
+    "tags": [
+      "内容审核",
+      "受限开放"
+    ],
+    "changes": [
+      "官方模型更新日志：https://help.openai.com/en/articles/9624314-model-release-notes"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "hy4-flash",
+    "name": "Hy4 flash",
+    "org": "腾讯",
+    "date": "2026-11-16",
+    "url": "https://www.tencent.com/zh-cn/tencent-launches-hy4-flash-to-power-high-speed-cost-efficient-ai-deployment-for-everyday-workflows/",
+    "note": "腾讯发布面向日常办公的轻量混元型号，支持文字和图像输入、文字输出，可结合工具处理文档与演示稿。",
+    "tags": [
+      "多模态",
+      "办公",
+      "开放权重"
+    ],
+    "changes": [
+      "模型卡给出最高 1M 上下文，每个 token 激活 12B 参数",
+      "官网新闻与模型卡对总参数的统计有出入。规格核对：https://huggingface.co/tencent/Hy4-flash"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "qwen4-max",
+    "name": "Qwen4-Max",
+    "org": "阿里通义",
+    "date": "2026-11-16",
+    "url": "https://qwen.ai/blog/qwen4-max",
+    "note": "通义发布 Qwen4-Max 正式版，支持理解图像和视频、推理与编程。通过 QwenCloud 还可接入联网检索和工具调用。",
+    "tags": [
+      "多模态",
+      "编程",
+      "智能体"
+    ],
+    "changes": [
+      "支持结构化输出和显式缓存。模型读取视频与生成视频是不同能力",
+      "11 月 25 日起原预览 ID 也指向该版本。具体区域、接口和计费变更：https://docs.qwencloud.com/changelog/models"
+    ],
+    "issue": 7,
+    "prev": "qwen4-max-preview"
+  },
+  {
+    "id": "macaron-v1-1-venti",
+    "name": "Macaron V1.1 Venti / Coding Venti",
+    "org": "MindLab",
+    "date": "2026-11-16",
+    "url": "https://docs.qwencloud.com/changelog/models",
+    "note": "QwenCloud 新加坡国际部署接入 Macaron V1.1 Venti 和编程版，支持 1M 上下文。",
+    "tags": [
+      "编程",
+      "智能体"
+    ],
+    "changes": [
+      "同次上架还有 256K 上下文的 V1 Tall，面向轻量任务",
+      "日期为该平台接入日。开发者可使用兼容 OpenAI 或 Anthropic 的接口"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "longcat-video-avatar-1-6",
+    "name": "LongCat-Video-Avatar 1.6",
+    "org": "美团",
+    "date": "2026-11-15",
+    "url": "https://github.com/meituan-longcat/LongCat-Video",
+    "note": "美团更新由音频驱动的人像视频生成模型，针对口型与音频同步、面部表情和肢体动作的协调做了调整。",
+    "tags": [
+      "视频生成",
+      "音视频",
+      "开放权重"
+    ],
+    "changes": [
+      "项目发布记录为 11 月 15 日，早于公告的仓库创建日期不计为发布",
+      "模型卡与权重：https://huggingface.co/meituan-longcat/LongCat-Video-Avatar-1.6"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "seedance-2-5-flash",
+    "name": "Seedance 2.5 Flash",
+    "org": "字节跳动 Seed",
+    "date": "2026-11-12",
+    "url": "https://runwayml.com/changelog",
+    "note": "Runway 付费版接入 Seedance 2.5 Flash，提供 480p、720p 的较轻量视频生成选项，可同步生成声音。",
+    "tags": [
+      "视频生成",
+      "音视频"
+    ],
+    "changes": [
+      "记录的是 Runway 可用日期，Runway Dev 于 11 月 16 日接入",
+      "开发接口支持 4 至 30 秒视频，可参考图片、视频和声音。资料来源：https://docs.dev.runwayml.com/changelog/"
+    ],
+    "issue": 7,
+    "prev": "seedance-2-5"
+  },
+  {
+    "id": "gemini-4-hydrogen",
+    "name": "Gemini 4 Hydrogen",
+    "org": "Google DeepMind",
+    "date": "2026-11-12",
+    "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/",
+    "note": "主打日常编程和工具协作。Gemini 应用与 API 均提供免费入口，具体额度取决于产品与账号。",
+    "tags": [
+      "多模态",
+      "编程",
+      "推理"
+    ],
+    "changes": [
+      "支持四档思考强度，输入输出共享约 100 万 token 上下文",
+      "API 标准价每百万输入、输出 token 分别为 1.5、7.5 美元",
+      "Google Antigravity 客户端的推出范围与 Gemini 应用有差别"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "ernie-5-5-flash-preview",
+    "name": "ERNIE 5.5 Flash Preview",
+    "org": "百度",
+    "date": "2026-11-11",
+    "url": "https://ernie.baidu.com/zh/",
+    "note": "百度发布文心 5.5 Flash 的后训练预览版，面向编码与知识工作，训练上下文由 Base 的 128K 延伸到 1M。",
+    "tags": [
+      "编程",
+      "长上下文",
+      "开放权重"
+    ],
+    "changes": [
+      "与 Base 共用模型架构和分词器。预览版仍是后训练中的阶段性版本",
+      "官方仓库已提供权重及调用说明。资料来源：https://huggingface.co/baidu/ERNIE-5.5-Flash-Preview"
+    ],
+    "issue": 7,
+    "prev": "ernie-5-5-flash-base"
+  },
+  {
+    "id": "qwen4-max-preview",
+    "name": "Qwen4-Max-Preview",
+    "org": "阿里通义",
+    "date": "2026-11-11",
+    "url": "https://docs.qwencloud.com/changelog/models",
+    "note": "QwenCloud 上线 Qwen4-Max 预览版。该预览版本已于 11 月 25 日退役，原 ID 的请求会转到正式版。",
+    "tags": [
+      "多模态",
+      "预览版",
+      "已退役"
+    ],
+    "changes": [
+      "预览支持文本、图像和视频理解，可结合联网与工具调用",
+      "北京时间 11 月 25 日 10 时起，计费按正式版执行。原 ID 仍能请求，无法据此复现预览版结果"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "praxis-1",
+    "name": "Praxis-1",
+    "org": "Runway",
+    "date": "2026-11-11",
+    "url": "https://runway.com/news/company-news/praxis-1-is-now-available",
+    "note": "Runway 将 9 月介绍的机器人世界动作模型向公众开放权重。它同时预测画面和机器人动作。",
+    "tags": [
+      "机器人",
+      "世界模型",
+      "开放权重"
+    ],
+    "changes": [
+      "总参数 270 亿，采用混合专家扩散 Transformer 架构，权重以 Apache 2.0 许可发布。",
+      "模型面向机器人开发，可通过微调适配不同机型、相机与任务。时间按权重开放日记录。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gemini-decision-1",
+    "name": "Gemini Decision 1",
+    "org": "Google DeepMind",
+    "date": "2026-11-11",
+    "url": "https://aistudio.google.com/docs/models/gemini-decision-1",
+    "note": "对材料做二元判断、分类或按规则评分，返回校准后的概率。适合筛选和分流，不能生成自由形式的长文。",
+    "tags": [
+      "分类",
+      "多模态"
+    ],
+    "changes": [
+      "支持文字、图片、音频、视频和 PDF，输入上限 262,144 token",
+      "每次最多提交 1,000 个问题。输出 token 数为零，输入及问题仍按规则计费"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "alphagenome-2",
+    "name": "AlphaGenome 2",
+    "date": "2026-11-11",
+    "url": "https://deepmind.google/blog/alphagenome-2-deciphering-how-cells-read-dna-to-better-understand-disease/",
+    "org": "Google DeepMind",
+    "issue": 7,
+    "tags": [
+      "生命科学",
+      "科学研究"
+    ],
+    "note": "Google DeepMind 更新基因组研究模型，重点关注不同细胞类型和组织中的遗传差异。",
+    "changes": [
+      "官方将非商业科研和商业研究预览分开，研究结果不构成临床结论"
+    ]
+  },
+  {
+    "id": "seedream-5-5-layers",
+    "name": "Seedream 5.5 Layers",
+    "org": "字节跳动 Seed",
+    "date": "2026-11-10",
+    "url": "https://runwayml.com/changelog",
+    "note": "Runway 付费版接入图层拆分功能，可把一张成图拆成底图和透明 PNG 图层，方便单独修改元素。",
+    "tags": [
+      "图片编辑",
+      "图层"
+    ],
+    "changes": [
+      "记录的是 Runway 产品上架日，开发接口于 11 月 12 日开放",
+      "开发接口接受 PNG 或 JPEG 源图，按返回图像计费。资料来源：https://docs.dev.runwayml.com/changelog/"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "minimax-h3-image",
+    "name": "MiniMax H3 Image",
+    "org": "MiniMax",
+    "date": "2026-11-10",
+    "url": "https://platform.minimax.io/docs/release-notes/models",
+    "note": "MiniMax 发布图像生成与编辑模型 H3 Image，提供托管接口，也开放了模型权重。",
+    "tags": [
+      "图像生成",
+      "图片编辑",
+      "开放权重"
+    ],
+    "changes": [
+      "模型卡列出文生图、编辑与提示词扩写接口",
+      "海螺和桌面应用提供产品入口。权重与示例：https://huggingface.co/MiniMaxAI/MiniMax-H3-Image"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "longcat-2-5",
+    "name": "LongCat-2.5",
+    "org": "美团",
+    "date": "2026-11-10",
+    "url": "https://tech.meituan.com/2026/11/10/Meituan-LongCat-2.5-Open-Source.html",
+    "note": "美团技术团队刊发 LongCat-2.5 开源说明。这款原生多模态模型把视觉理解与编程、材料整理和长任务执行结合起来。",
+    "tags": [
+      "多模态",
+      "编程",
+      "开放权重"
+    ],
+    "changes": [
+      "此处使用美团开源说明刊发日，不推定为在线服务首次可用日",
+      "模型卡列 1.6 万亿总参数，每个 token 约激活 480 亿参数。资料来源：https://huggingface.co/meituan-longcat/LongCat-2.5"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gemini-robotics-2-5",
+    "name": "Gemini Robotics 2.5",
+    "org": "Google DeepMind",
+    "date": "2026-11-10",
+    "url": "https://deepmind.google/blog/gemini-robotics-2-5-accelerates-real-world-physical-intelligence/",
+    "note": "将视觉和语言指令转化为机器人动作。Google DeepMind 重点展示了机器人学习新技能和完成精细操作的表现。",
+    "tags": [
+      "机器人",
+      "视觉语言动作"
+    ],
+    "changes": [
+      "向机器人合作伙伴推出，未承诺公众通用 API",
+      "官方多任务演示仅反映对应测试环境，真实表现还取决于硬件和场地"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "seedream-5-5",
+    "name": "Seedream 5.5",
+    "org": "字节跳动 Seed",
+    "date": "2026-11-09",
+    "url": "https://seed.bytedance.com/zh/blog/more-realistic-images-more-stable-editing-across-100-rounds-introducing-seedream-5-5?view_from=homepage_tab",
+    "note": "字节发布图像创作模型 Seedream 5.5，针对连续多轮修改后画面细节的保留和真实感做了改进。",
+    "tags": [
+      "图像生成",
+      "图片编辑"
+    ],
+    "changes": [
+      "可用提示词和参考图生成、修改图片。厂商多轮演示不保证每次编辑都能保持一致",
+      "Runway 付费产品 11 月 10 日接入，开发接口 11 月 12 日接入。资料来源：https://docs.dev.runwayml.com/changelog/"
+    ],
+    "issue": 7,
+    "prev": "seedream-5-0-pro"
+  },
+  {
+    "id": "claude-fable-5-2",
+    "name": "Claude Fable 5.2",
+    "org": "Anthropic",
+    "date": "2026-11-09",
+    "url": "https://platform.claude.com/docs/en/models/fable-5-2/overview",
+    "note": "适合需要多次查证、修改代码和整理长文档的任务。与 Mythos 5.2 共享底层模型，开放范围和使用限制不同。",
+    "tags": [
+      "推理",
+      "编程",
+      "多模态"
+    ],
+    "prev": "claude-fable-5-1",
+    "changes": [
+      "上下文约 100 万 token，常规同步输出最多 128K，输入支持文字与图片",
+      "基础 API 每百万输入、输出 token 分别为 8、40 美元，高速模式另计费",
+      "通过 Claude API 和部分云平台提供，应用内可用额度随方案变化"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "claude-mythos-5-2",
+    "name": "Claude Mythos 5.2",
+    "org": "Anthropic",
+    "date": "2026-11-09",
+    "url": "https://platform.claude.com/docs/en/models/mythos-5-2/overview",
+    "note": "与 Fable 5.2 共享底层模型、规格和基础定价。只面向通过 Anthropic 相关验证的机构。",
+    "tags": [
+      "推理",
+      "编程",
+      "受限开放"
+    ],
+    "prev": "claude-mythos-5-1",
+    "changes": [
+      "上下文约 100 万 token，常规同步输出最多 128K，输入支持文字与图片",
+      "基础 API 每百万输入、输出 token 分别为 8、40 美元，高速模式另计费",
+      "需要按使用场景申请验证，普通订阅不自动获得访问权"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gpt-6-cyber",
+    "name": "GPT-6 Cyber",
+    "org": "OpenAI",
+    "date": "2026-11-05",
+    "url": "https://developers.openai.com/api/docs/changelog/",
+    "note": "OpenAI 在 API 更新日志中列出面向获批机构的安全专用模型。此处记录接口开放节点。",
+    "tags": [
+      "受限开放",
+      "企业服务"
+    ],
+    "changes": [
+      "仅限已有 Daybreak Red 权限并获批准的组织。",
+      "不属于普通聊天模型选择器中的通用型号。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "ling-3-2-flash",
+    "name": "Ling-3.2-flash",
+    "org": "蚂蚁百灵",
+    "date": "2026-11-05",
+    "url": "https://developer.ant-ling.com/en/docs/getting-started/changelog/",
+    "note": "百灵平台上线多模态 Flash，支持图像、文本和视频输入，适合跨多段材料进行长任务推理。",
+    "tags": [
+      "多模态",
+      "智能体",
+      "开放权重"
+    ],
+    "changes": [
+      "平台记录 11 月 5 日开放聊天与 API，支持 1M 上下文",
+      "12 月已可下载权重，模型卡列出 560B 总参数、每个 token 激活 25B。资料来源：https://huggingface.co/inclusionAI/Ling-3.2-flash"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "ernie-5-5-flash-base",
+    "name": "ERNIE 5.5 Flash Base",
+    "org": "百度",
+    "date": "2026-11-05",
+    "url": "https://ernie.baidu.com/zh/",
+    "note": "百度发布文心 5.5 Flash 基础模型，面向继续训练和研究。可直接对话的 Preview 后续单独发布。",
+    "tags": [
+      "基础模型",
+      "开放权重"
+    ],
+    "changes": [
+      "采用稀疏专家架构，总参数 280B，每个 token 激活 14B",
+      "预训练上下文上限 128K，模型卡：https://huggingface.co/baidu/ERNIE-5.5-Flash-Base"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gemini-omni-1-2-flash",
+    "name": "Gemini Omni 1.2 Flash",
+    "org": "Google DeepMind",
+    "date": "2026-11-05",
+    "url": "https://aistudio.google.com/docs/models/gemini-omni-flash",
+    "note": "支持生成最长 15 秒的带声视频，可在对话中继续编辑。12 月 10 日起，旧版 1.1 API 请求自动路由到 1.2。",
+    "tags": [
+      "视频生成",
+      "视频编辑"
+    ],
+    "prev": "gemini-omni-1-1-flash",
+    "changes": [
+      "可提供最多 6 张参考图，首尾帧插值支持 3 至 10 秒",
+      "逐轮延长视频每轮 3 至 10 秒，总时长最多 30 秒"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gpt-image-2-6-sunburst",
+    "name": "GPT Image 2.6 Sunburst",
+    "org": "OpenAI",
+    "date": "2026-11-04",
+    "url": "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
+    "note": "偏重复杂构图和细节编辑。支持图文输入，可输出 SVG 或动态 GIF。",
+    "tags": [
+      "图片生成",
+      "图像编辑"
+    ],
+    "prev": "gpt-image-2-5-sunburst",
+    "changes": [
+      "开发者可设置复杂度，用标记指出需要修改的区域。",
+      "ChatGPT Images 2.6 也推出 GIF 和保存参考图功能，应用按钮与 API 参数分开看。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "gpt-image-2-6-flare",
+    "name": "GPT Image 2.6 Flare",
+    "org": "OpenAI",
+    "date": "2026-11-04",
+    "url": "https://developers.openai.com/api/docs/models/gpt-image-2.6-flare",
+    "note": "偏重快速试稿与连续修改。与 Sunburst 同日开放图像生成和编辑接口。",
+    "tags": [
+      "图片生成",
+      "图像编辑"
+    ],
+    "prev": "gpt-image-2-5-flare",
+    "changes": [
+      "可使用文字和参考图生成图像，支持 SVG 和 GIF 输出。",
+      "标记引导编辑也适用于部分 2.5 型号。"
+    ],
+    "issue": 7
+  },
+  {
+    "id": "hy4",
+    "name": "Hy4",
+    "org": "腾讯",
+    "date": "2026-11-04",
+    "url": "https://adp.tencent.com/zh/blog/tencent-cloud-adp-hunyuan-hy4-release",
+    "note": "混元 Hy4 正式版接入腾讯云 ADP。相比 Preview 增加视觉理解，可结合截图和工具推进跨应用任务。",
+    "tags": [
+      "多模态",
+      "电脑操作",
+      "开放权重"
+    ],
+    "changes": [
+      "腾讯模型服务列出约 105 万 token 上下文，单次输出上限为 65,536 token",
+      "操作命令行和图形界面仍需外部环境执行，模型卡：https://huggingface.co/tencent/Hy4"
+    ],
+    "issue": 7,
+    "prev": "hy4-preview"
+  },
+  {
+    "id": "hypde",
+    "name": "HyPDE",
+    "org": "腾讯",
+    "date": "2026-11-04",
+    "url": "https://github.com/Tencent-Hunyuan/Hyra-results#news",
+    "note": "Hyra 项目公布 3.23 亿参数的二维偏微分方程基础模型，面向物理场演化预测。",
+    "tags": [
+      "科学研究",
+      "数值模拟"
+    ],
+    "changes": [
+      "项目提供模型与推理示例，可用于对照不同数据集上的单步预测",
+      "仓库所列评测由团队完成，不能推断对每类方程都有效"
+    ],
+    "issue": 7
+  },
+  {
     "id": "hyinv",
     "name": "HyInv",
     "org": "腾讯",
@@ -64,16 +1720,16 @@
     "org": "Google DeepMind",
     "date": "2026-10-28",
     "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-carbon/",
-    "note": "10 月 28 日公布，重点是长时间软件工程任务和网络防御。首批面向部分网络防御人员，并经 Fairwind 计划逐步扩展可信合作方；截至 11 月 2 日，不能视为普通 Gemini 用户或开发者已普遍可用。",
+    "note": "10 月 28 日公布并向部分合作方开放，11 月 10 日扩大至付费 API 和部分 Google AI Ultra 入口。重点是长时间软件工程任务。",
     "tags": [
       "闭源",
       "编程",
-      "受限开放"
+      "多模态"
     ],
     "prev": "gemini-4-argon",
     "changes": [
       "官方介绍持续多日处理复杂工程任务的内部实验，不能等同于公开服务时长承诺",
-      "公告给出未来推出时的优惠价格；本条记录公告与受限开放事件，不代表公开 API 已上线"
+      "早期受限阶段已结束，11 月推广价已于月底到期。"
     ],
     "issue": 6
   },
@@ -103,14 +1759,14 @@
     "org": "Google DeepMind",
     "date": "2026-10-27",
     "url": "https://deepmind.google/blog/genie-4-a-new-generation-of-world-simulation/",
-    "note": "可实时交互的世界模型，能够同时生成场景、环境声和角色对话，并用自然语言改变正在运行的场景。10 月 27 日开始向可信测试者推出研究预览，普通用户仍需等待后续开放。",
+    "note": "10 月 27 日公布研究预览。该世界模型可以同步生成场景、环境声和角色对话，接受实时指令。11 月 18 日起扩大 Project Genie 访问，次日开放付费 API。",
     "tags": [
       "世界模型",
       "多模态",
       "研究预览"
     ],
     "changes": [
-      "官方计划随后面向 Project Genie 的 Google AI Ultra 用户及 API / AI Studio 早期合作方开放；计划不等于已全量上线",
+      "11 月 18 日起向符合条件的 Google AI Ultra 用户开放 Project Genie，19 日开放付费 API。",
       "演示涉及场景连续性与交互；不能把生成画面直接视为可靠的物理实验结果"
     ],
     "issue": 6
@@ -158,9 +1814,9 @@
     "org": "Moonshot AI（月之暗面）",
     "date": "2026-10-23",
     "url": "https://www.kimi.com/code/docs/kimi-code/whats-new.html",
-    "note": "10 月 23 日全量上线 Kimi Code；10 月 24 日官网公告确认网页、App、Kimi Work 和 API 可用。3 万亿级、1M 上下文；公告计划 11 月 4 日前开放完整权重，截至本轮不能写成权重已公开。",
+    "note": "10 月 23 日上线 Kimi Code，次日确认网页、App、Kimi Work 和 API 入口。11 月上旬已可下载完整权重。",
     "tags": [
-      "闭源 API",
+      "开放权重",
       "代码",
       "多模态"
     ],
@@ -390,9 +2046,9 @@
     "org": "MiniMax",
     "date": "2026-10-19",
     "url": "https://www.minimax.io/blog/minimax-m31f",
-    "note": "10 月 19 日正式上线 MiniMax API、M Plan 和 MiniMax Code，属于上轮截止日边界漏项。重点是 Agent、编程与电脑操作的能力和成本；公告明确权重稍后发布。",
+    "note": "10 月 19 日上线 MiniMax API、M Plan 和 MiniMax Code。面向编程、智能体和电脑操作，目前已可下载官方权重。",
     "tags": [
-      "闭源 API",
+      "开放权重",
       "代码",
       "智能体"
     ],
@@ -400,7 +2056,7 @@
       "官方确认匿名测试模型 Space Bunny 是其早期版本",
       "发布定价为每百万 token 输入 0.15 美元、输出 0.60 美元、缓存输入 0.015 美元；不同地区和后续定价以平台为准",
       "官方称推理近三倍提速、Agent 总使用成本下降 70%，均为厂商口径而非本轮横测",
-      "发布正文写明模型权重稍后开放，Pro 版本同样只是未来计划"
+      "发布后已提供官方权重：https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash"
     ],
     "issue": 6
   },
@@ -510,7 +2166,7 @@
     "org": "OpenAI",
     "date": "2026-10-15",
     "url": "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#october-15-2026",
-    "note": "10 月 15 日开始在 ChatGPT Voice 分批上线，官方强调多语言口音更自然，并增加多种语言的新声音。这里记录的是 ChatGPT 上线日期，不能据此推断 API 已同步提供相同版本；具体声音因地区与账号而异。",
+    "note": "10 月 15 日开始在 ChatGPT Voice 分批上线，多语言口音和转写有所调整。11 月 19 日另有 Live API 更新。",
     "tags": [
       "语音",
       "闭源"
@@ -792,7 +2448,7 @@
     "changes": [
       "支持原生 3–30 秒视频，最多 10 个关键帧、15 个参考素材；不同素材类型仍有各自数量限制",
       "当前发布页列出 MCP / CLI 接入，可用于智能体驱动的视频工作流；具体接入日期未单独标明",
-      "10-bit HDR 与视频延长至 2 分钟在当前正文仍标为 Coming soon，不能作为已开放功能",
+      "官方发布时列为预告的 10 位 HDR 已于 12 月 1 日在 Runway 开发者平台提供。不同平台的时长限制仍需分别核实。",
       "模型对所有用户开放不代表所有功能免费，具体配额和付费权限以平台为准"
     ],
     "issue": 5
@@ -1473,7 +3129,7 @@
       "新增360p草稿预览，官方称生成比720p快至多60%、成本仅为其三分之一",
       "支持1080p与4K高分辨率输出，官方称达到专业制作水准",
       "多模态输入可引用最长3秒的视频参考，以保持角色与视觉一致性",
-      "已在Google AI Studio的Gemini API上线，开发者即日起可用"
+      "12 月 10 日起，旧版 API 请求转交 1.2 处理。"
     ]
   },
   {

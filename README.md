@@ -33,7 +33,9 @@ featuredModels: [gpt-6-1-terra, kimi-k3-1-pro]
 
 `homeBriefs` 最多 3 条；为空时使用本期 `highlights`，不会沿用上一期短讯。`featuredModels` 最多 3 个模型记录 ID；不指定时展示最新型号。日期、标题与导语必须属于本期，并沿用正文的来源核查标准。
 
-`/capabilities` 展示模型 × 功能对照、十二类功能的用途与流程，以及真实网页操作样片。通用和专项型号分别维护在 `src/data/capability-general.ts`、`src/data/capability-specialists.ts`；型号 ID 与 `data/models.json` 对应。每个已填单元格必须有使用条件、官方来源和核查日期，留空表示“尚未核实”，不是“不支持”。状态区分模型原生能力、外部工具和产品集成；只有明确的规格证据才能写“不支持”。视频列专指生成；语音分输入、输出；接收参考图片或音频不直接计作通用理解能力。
+`data/model-updates.json` 按发生日期单独记录平台接入、权重开放和下线等后续动态。`model` 引用 `data/models.json` 中已有的型号，原始记录保留首次收录日期。时间线、全站检索和周报附录共用 `src/lib/model-timeline.ts`。
+
+`/capabilities` 展示模型 × 功能对照、十三类功能的用途与流程，以及真实网页操作样片。通用和专项型号分别维护在 `src/data/capability-general.ts`、`src/data/capability-specialists.ts`；型号 ID 与 `data/models.json` 对应。每个已填单元格必须有使用条件、官方来源和核查日期，留空表示“尚未核实”，不是“不支持”。状态区分模型原生能力、外部工具和产品集成；只有明确的规格证据才能写“不支持”。视频理解和视频生成分别记录，语音分输入、输出；接收参考图片或音频不直接计作通用理解能力。
 
 功能解释与分组在 `src/data/capability-guide.ts`。录屏记录在 `src/data/capabilities.ts`，视频组件在 `src/components/RecordingPlayer.astro`，素材及来源说明在 `public/media/browser-lookup-2026-11-02/`。实录应记录型号、产品、工具、环境、重试与人工协助，不把文档支持、厂商演示或展示样片标为统一实测。
 

@@ -1,3 +1,5 @@
+import { googleSpecialists } from './capability-claude-gemini';
+import { mediaSpecialists } from './capability-media-dec';
 import type { CapabilityEvidence, CapabilityModel, CapabilityStatus } from './capability-types';
 
 const sources = {
@@ -56,6 +58,8 @@ function evidence(
 // Reference media are described in notes, not counted as general understanding.
 // Missing cells remain unverified; specialization alone does not prove absence.
 export const specialistModels: CapabilityModel[] = [
+  ...googleSpecialists,
+  ...mediaSpecialists,
   {
     id: 'gpt-image-2-5-sunburst',
     name: 'GPT Image 2.5 Sunburst',

@@ -53,6 +53,11 @@ export const capabilityGuides: CapabilityGuide[] = [
     steps: ['提供文字或对话', '生成音频或连续音频流', '播放并检查发音'],
     example: '做英语口语练习，或把文章转成可收听的音频，对比发音、停顿、语气和打断体验。',
     boundary: '支持语音输出不等于具备实时听说，也不自动包含音乐生成。', concept: 'multimodal' },
+  { id: 'video-in', label: '视频理解', title: '从录屏里找出关键步骤', english: 'Video understanding',
+    summary: '结合前后画面理解动作和变化，或在一段视频里找到与问题有关的时刻。有些模型直接接收视频，有些需要工具读取片段。',
+    steps: ['提供视频或实时画面', '定位并比较相关片段', '结合画面回答问题'],
+    example: '上传一段表格操作录屏，问“总数从哪一步开始不对？给出时间点和当时改动的单元格”，再跳回原片核对。',
+    boundary: '抽帧可能漏掉一闪而过的提示，音轨是否参与分析也取决于入口。仅用视频作生成参考的模型不计入这一项。', concept: 'multimodal' },
   { id: 'video', label: '视频生成', title: '生成随时间变化的画面', english: 'Video generation',
     summary: '根据文字、图片或参考片段生成视频，关注动作、镜头与前后画面的一致性。',
     steps: ['描述场景与镜头', '生成连续视频片段', '检查动作和一致性'],
@@ -78,7 +83,7 @@ export const capabilityGuides: CapabilityGuide[] = [
 export const capabilityGroups: { id: string; label: string; ids: CapabilityId[] }[] = [
   { id: 'all', label: '全部能力', ids: capabilityGuides.map((item) => item.id) },
   { id: 'work', label: '学习与工作', ids: ['text', 'vision', 'search', 'code', 'files', 'tools'] },
-  { id: 'media', label: '图像与音视频', ids: ['vision', 'image', 'audio-in', 'audio-out', 'video'] },
+  { id: 'media', label: '图像与音视频', ids: ['vision', 'image', 'audio-in', 'audio-out', 'video-in', 'video'] },
   { id: 'action', label: 'Agent 与操作', ids: ['search', 'code', 'files', 'tools', 'browser', 'computer'] },
 ];
 

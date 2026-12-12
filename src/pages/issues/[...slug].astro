@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import { getCollection, render } from 'astro:content';
+import { timeline } from '../../lib/model-timeline';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { link, formatDate, isoDate } from '../../lib/utils';
 import '../../styles/reading.css';
@@ -23,15 +24,13 @@ const { entry, prev, next } = Astro.props;
 const d = entry.data;
 const { Content, headings } = await render(entry);
 
-const relatedModels = (await getCollection('models'))
-  .filter((m) => m.data.issue === d.issue)
-  .sort((a, b) => b.data.date.localeCompare(a.data.date));
+const relatedModels = timeline(await getCollection('models')).filter((m) => m.data.issue === d.issue);
 
 const toc = headings.filter((h) => h.depth === 2);
 const hasIndex = toc.length > 1 || d.highlights.length > 0;
 ---
 
-<BaseLayout title={`第 ${d.issue} 期 · ${d.title}`} description={d.summary} wide>
+<BaseLayout title={`第 ${d.issue} 期 · ${d.title}`} description={d.summary} cover={d.homeCover} wide>
   <article class:list={['reader', { 'reader--indexed': hasIndex }]} id="reader-top">
     <header class="reader-head">
       <div class="reader-trail">
@@ -76,15 +75,15 @@ const hasIndex = toc.length > 1 || d.highlights.length > 0;
 
       {relatedModels.length > 0 && (
         <details class="reader-models">
-          <summary><h2>本期涉及的模型发布 <span>{relatedModels.length} 条</span></h2></summary>
+          <summary><h2>本期模型与后续动态 <span>{relatedModels.length} 条</span></h2></summary>
           <ul>
             {relatedModels.map((m) => (
               <li>
                 <time datetime={m.data.date}>{m.data.date}</time>
                 <div>
                   <h3>
-                    <a href={m.data.url} rel="noopener noreferrer" target="_blank">{m.data.name} <span aria-hidden="true">↗</span></a>
-                    <small>{m.data.org}</small>
+                    <a href={m.data.url} rel="noopener noreferrer" target="_blank">{m.data.name}{m.label && ` · ${m.label}`} <span aria-hidden="true">↗</span></a>
+                    <small>{m.data.org} · <a href={link('/models#' + m.data.id)}>时间线</a></small>
                   </h3>
                   <p>{m.data.note}</p>
                 </div>
