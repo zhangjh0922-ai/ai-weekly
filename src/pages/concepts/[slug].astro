@@ -3,6 +3,7 @@ import type { GetStaticPaths } from 'astro';
 import { getCollection, getEntries, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { link, formatDate, isoDate } from '../../lib/utils';
+import '../../styles/reading.css';
 
 export const getStaticPaths = (async () => {
   const concepts = await getCollection('concepts');
@@ -11,57 +12,94 @@ export const getStaticPaths = (async () => {
 
 const { entry } = Astro.props;
 const d = entry.data;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const related = await getEntries(d.related);
 const issues = (await getCollection('issues', ({ data }) => !data.draft))
   .filter((issue) => issue.body?.includes(`(concept:${entry.id})`))
   .sort((a, b) => b.data.issue - a.data.issue);
+const toc = headings.filter((h) => h.depth === 2);
+const showEnglish = !d.title.toLowerCase().includes(d.english.toLowerCase());
 ---
 
 <BaseLayout title={`${d.title}是什么？ · 概念指南`} description={d.summary} wide>
-  <div class="editorial-page">
-  <article class="reading-page">
-    <header class="page-header">
-      <a class="page-back" href={link('/concepts')}>← 概念指南</a>
-      <p class="page-kicker">FIELD GUIDE / {d.category}</p>
+  <article class="reader reader--indexed" id="reader-top">
+    <header class="reader-head">
+      <div class="reader-trail">
+        <a href={link('/concepts')}><span aria-hidden="true">←</span> 概念指南</a>
+        <strong>{d.category}</strong>
+      </div>
       <h1>{d.title}</h1>
-      <p class="concept-english" lang="en">{d.english}</p>
-      <p class="lede concept-definition">{d.summary}</p>
-      <div class="article-meta"><span>更新于 <time datetime={isoDate(d.updated)}>{formatDate(d.updated)}</time></span><a href={link('/capabilities')}>在模型功能图鉴中理解应用 ↗</a></div>
+      {showEnglish && <p class="reader-english" lang="en">{d.english}</p>}
+      <p class="reader-lead">{d.summary}</p>
+      <div class="reader-meta">
+        <span>更新于 <time datetime={isoDate(d.updated)}>{formatDate(d.updated)}</time></span>
+        <a href={link('/capabilities')}>查看模型功能图鉴 <span aria-hidden="true">→</span></a>
+      </div>
     </header>
 
-    <div class="prose"><Content /></div>
+    <aside class="reader-rail">
+      <nav aria-label="本文目录">
+        <details class="reader-index">
+          <summary>本文目录</summary>
+          <ol>
+            {toc.map((h) => (
+              <li><a href={`#${h.slug}`}>{h.text}</a></li>
+            ))}
+            <li><a href="#concept-sources">来源与延伸阅读</a></li>
+            {related.length > 0 && <li><a href="#related-concepts">接着了解</a></li>}
+            {issues.length > 0 && <li><a href="#concept-issues">在周报中读到它</a></li>}
+          </ol>
+        </details>
+      </nav>
+      <a class="reader-top-link" href="#reader-top">回到顶部 <span aria-hidden="true">↑</span></a>
+    </aside>
 
-    <section class="concept-section prose" aria-labelledby="concept-sources">
-      <h2 id="concept-sources">来源与延伸阅读</h2>
-      <ul>
-        {d.sources.map((source: { title: string; url: string }) => (
-          <li><a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a></li>
-        ))}
-      </ul>
-    </section>
-
-    {related.length > 0 && (
-      <section class="concept-section" aria-labelledby="related-concepts">
-        <h2 class="section-title" id="related-concepts">接着了解</h2>
-        <div class="tag-row">
-          {related.map((concept) => (
-            <a class="tag" href={link(`/concepts/${concept.id}`)}>{concept.data.title}</a>
-          ))}
-        </div>
-      </section>
-    )}
-
-    {issues.length > 0 && (
-      <section class="concept-section prose" aria-labelledby="concept-issues">
-        <h2 id="concept-issues">在周报中读到它</h2>
+    <div class="reader-body">
+      <div class="prose"><Content /></div>
+      <section class="reader-references" aria-labelledby="concept-sources">
+        <h2 id="concept-sources">来源与延伸阅读</h2>
         <ul>
-          {issues.map((issue) => (
-            <li><a href={link(`/issues/${issue.id}`)}>第 {issue.data.issue} 期 · {issue.data.title}</a></li>
+          {d.sources.map((source) => (
+            <li><a href={source.url} target="_blank" rel="noopener noreferrer">{source.title} <span aria-hidden="true">↗</span></a></li>
           ))}
         </ul>
       </section>
-    )}
+
+      {related.length > 0 && (
+        <section class="reader-references" aria-labelledby="related-concepts">
+          <h2 id="related-concepts">接着了解</h2>
+          <div class="reader-tags">
+            {related.map((concept) => (
+              <a href={link(`/concepts/${concept.id}`)}>{concept.data.title}</a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {issues.length > 0 && (
+        <section class="reader-references" aria-labelledby="concept-issues">
+          <h2 id="concept-issues">在周报中读到它</h2>
+          <ul>
+            {issues.map((issue) => (
+              <li><a href={link(`/issues/${issue.id}`)}>第 {issue.data.issue} 期 · {issue.data.title}</a></li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <a class="reader-top-link" href="#reader-top">回到顶部 <span aria-hidden="true">↑</span></a>
+    </div>
   </article>
-  </div>
 </BaseLayout>
+
+<script>
+  const index = document.querySelector<HTMLDetailsElement>('.reader-index')!;
+  const narrow = matchMedia('(max-width: 60rem)');
+  const setLayout = () => { index.open = !narrow.matches; };
+  setLayout();
+  narrow.addEventListener('change', setLayout);
+  index.addEventListener('click', (event) => {
+    if (narrow.matches && event.target instanceof HTMLAnchorElement && !event.metaKey && !event.ctrlKey) {
+      index.open = false;
+    }
+  });
+</script>

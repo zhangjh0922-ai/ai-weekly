@@ -13,21 +13,38 @@ const concepts = (await getCollection('concepts')).sort((a, b) =>
 <BaseLayout title="概念指南" description="用简短解释、具体例子和原始来源，读懂 AI 新闻中的概念与评测指标。" wide>
   <div class="editorial-page">
   <header class="page-header">
-    <p class="page-kicker">FIELD GUIDE / 概念与方法</p>
-    <div class="page-heading-row"><div>
-      <h1>从一个陌生的词开始</h1>
-      <p class="lede">概念指南用简短解释、具体例子和原始来源，帮助你读懂模型规格、工具用法与评测。知道它是什么，也知道它不代表什么。</p>
-    </div><p class="page-number"><strong>{concepts.length}</strong>个概念</p></div>
-    <div class="page-links"><a href={link('/capabilities')}>结合日常任务，看看模型功能图鉴 ↗</a></div>
+    <div class="page-heading-row">
+      <div>
+        <h1>概念指南</h1>
+        <p class="lede">用具体例子读懂 AI 术语、模型规格和评测指标。</p>
+      </div>
+      <p class="page-number"><strong>{concepts.length}</strong> 个概念</p>
+    </div>
   </header>
 
   <nav class="concept-starts" aria-label="从实际问题开始阅读">
-    <a href={link('/concepts/context-window')}><span>读一份长报告</span><strong>上传成功，就等于全部读懂了吗？ ↗</strong><small>从「上下文窗口」了解材料如何进入模型</small></a>
-    <a href={link('/concepts/computer-use')}><span>让 AI 操作电脑</span><strong>看到它点了导出，任务就完成了吗？ ↗</strong><small>从「计算机操作」了解工具环境与结果验收</small></a>
-    <a href={link('/concepts/benchmark')}><span>看一张模型榜单</span><strong>分数更高，自己的任务就做得更好吗？ ↗</strong><small>从「基准评测」了解题目、条件与能力边界</small></a>
+    <a href={link('/concepts/context-window')}>
+      <span>上下文窗口 ↗</span><strong>一份长报告，AI 能读完吗？</strong>
+      <svg viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">
+        <g transform="rotate(-12 40 40)"><path d="M11 11h41v51H11z" fill="currentColor"/><path d="M18 16h41v51H18z" fill="#fde2b0"/><path d="M25 21h41v51H25z" fill="#fff9ef"/><path d="M32 31h21M32 38h27M32 45h27M32 52h18"/><path stroke="#ee5227" stroke-width="6" d="M32 61h24"/></g>
+      </svg>
+    </a>
+    <a href={link('/concepts/computer-use')}>
+      <span>电脑操作 ↗</span><strong>AI 怎么知道该点哪里？</strong>
+      <svg viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">
+        <circle cx="27" cy="27" r="20" stroke="#ed512e"/><circle cx="27" cy="27" r="12" stroke="#ed512e"/><circle cx="27" cy="27" r="4" fill="#ed512e" stroke="none"/>
+        <path d="m30 29 39 17-16 4 15 16-8 7-14-17-6 15z" fill="#fff9ef"/><path d="m33 33 30 12-13 3-10 17z" fill="currentColor"/>
+      </svg>
+    </a>
+    <a href={link('/concepts/benchmark')}>
+      <span>基准评测 ↗</span><strong>榜单分数能说明什么？</strong>
+      <svg viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">
+        <g transform="rotate(10 40 40)"><path d="M9 68h64M14 68V49h13v19z" fill="#fff9ef"/><path d="M34 68V35h13v33z" fill="currentColor"/><path d="M54 68V15h13v53z" fill="#fa7045"/><path d="m10 37 30-26M25 11h15v15"/></g>
+      </svg>
+    </a>
   </nav>
-  <div class="filters concept-filters" role="search" aria-label="查找概念">
-    <input type="search" id="concept-query" placeholder="搜索 AGI、BF16、MCP、数学评测…" aria-label="搜索概念的中英文名称或解释" autocomplete="off" />
+  <div hidden class="filters concept-filters" role="search" aria-label="查找概念">
+    <input type="search" id="concept-query" placeholder="搜索 AGI、FrontierMath、MCP…" aria-label="搜索概念的中英文名称或解释" autocomplete="off" />
     <button class="chip" data-category="" aria-pressed="true">全部</button>
     {categories.map((category) => (
       <button class="chip" data-category={category} aria-pressed="false">{category}</button>
@@ -35,7 +52,7 @@ const concepts = (await getCollection('concepts')).sort((a, b) =>
     <button type="button" class="concept-reset" id="concept-reset" hidden>清空筛选</button>
   </div>
 
-  <p class="concept-count" id="concept-count" role="status" aria-live="polite">共 {concepts.length} 个概念</p>
+  <p class="concept-count" id="concept-count" role="status" aria-live="polite"></p>
   <ul class="concept-list">
     {concepts.map(({ id, data }) => (
       <li data-concept-card data-category={data.category} data-search={[data.title, data.english, ...data.aliases, data.summary, data.category].join(' ').normalize('NFKC').toLowerCase()}>
@@ -60,6 +77,7 @@ const concepts = (await getCollection('concepts')).sort((a, b) =>
   const empty = document.getElementById('concept-empty')!;
   const reset = document.getElementById('concept-reset')!;
   let category = '';
+  query.parentElement!.hidden = false;
 
   function apply() {
     const words = query.value.normalize('NFKC').trim().toLowerCase().split(/\s+/).filter(Boolean);

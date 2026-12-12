@@ -28,8 +28,7 @@ const { tag, issues } = Astro.props;
   <div class="editorial-page">
   <header class="page-header">
     <a class="page-back" href={link('/issues')}>← 全部往期</a>
-    <p class="page-kicker">TOPIC INDEX / 按主题阅读</p>
-    <div class="page-heading-row"><div><h1>{tag}</h1><p class="lede">收录这一主题下的新闻与观察，按期数倒序排列。</p></div><p class="page-number"><strong>{issues.length}</strong>期相关周报</p></div>
+    <div class="page-heading-row"><div><h1>{tag}</h1></div><p class="page-number"><strong>{issues.length}</strong>期相关周报</p></div>
   </header>
   <div class="archive-list">
   {issues.map((issue) => <IssueCard issue={issue} />)}

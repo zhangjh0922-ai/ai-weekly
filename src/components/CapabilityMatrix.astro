@@ -3,70 +3,168 @@ import { generalModels } from '../data/capability-general';
 import { specialistModels } from '../data/capability-specialists';
 import { capabilityGuides, capabilityGroups, statusLabels } from '../data/capability-guide';
 import { link } from '../lib/utils';
+
 const models = [...generalModels, ...specialistModels];
-const symbols = { native: '●', tool: '↗', product: '◇', unsupported: '×' };
+const evidenceCount = models.reduce((total, model) => total + Object.keys(model.capabilities).length, 0);
+const groupShort: Record<string, string> = { all: '全部', work: '学习工作', media: '图像影音', action: '智能体操作' };
+const marks = {
+  native: 'm3 8 3.3 3.3L13 4.7',
+  tool: 'M4 12 12 4M4 4h8v8',
+  product: 'M8 2 14 8 8 14 2 8Z',
+  unsupported: 'm4 4 8 8m0-8-8 8',
+  unknown: 'M3 8h10',
+};
+const legend = { ...statusLabels, unknown: '待核实' };
+const legendFull = { native: '原生能力', tool: '需要工具', product: '产品集成', unsupported: '明确不支持', unknown: '尚未核实' };
+const statuses = Object.keys(legend) as (keyof typeof legend)[];
 ---
 
 <section class="comparison" aria-labelledby="comparison-title" data-comparison>
-  <div class="matrix-heading">
-    <div><p class="section-kicker">01 / COMPARE</p><h2 id="comparison-title">模型功能对照</h2></div>
-    <p>{models.length} 个型号 · {capabilityGuides.length} 类能力<br />点击格子查看入口、限制与依据</p>
-  </div>
-
+  <h2 id="comparison-title" class="sr-only">模型功能对照</h2>
   <div class="matrix-controls" hidden data-matrix-controls>
     <div class="matrix-groups" role="group" aria-label="选择能力分类">
-      {capabilityGroups.map((group) => <button type="button" data-capability-group={group.id} data-columns={group.ids.join(',')} aria-pressed={group.id === 'all'}>{group.label}</button>)}
+      {capabilityGroups.map((group) => (
+        <button type="button" data-capability-group={group.id} data-columns={group.ids.join(',')} aria-pressed={group.id === 'all'} aria-label={group.label}>
+          <span>{group.label}</span><span class="short">{groupShort[group.id] ?? group.label}</span>
+        </button>
+      ))}
     </div>
     <div class="matrix-search">
-      <input type="search" data-matrix-search aria-label="搜索对照表中的模型或厂商" placeholder="搜索模型或厂商" autocomplete="off" />
-      <select aria-label="筛选模型类型" data-model-kind><option value="">全部型号</option><option value="general">通用模型</option><option value="specialist">专项模型</option></select>
-      <button type="button" data-only-selected disabled aria-pressed="false">只看已选（0）</button>
-      <button type="button" data-matrix-reset>重置</button>
+      <label class="search-field">
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="8.5" cy="8.5" r="6" /><path d="m13 13 4.5 4.5" />
+        </svg>
+        <input type="search" data-matrix-search aria-label="搜索对照表中的模型或厂商" placeholder="搜索模型或厂商" autocomplete="off" />
+      </label>
+      <select aria-label="筛选模型类型" data-model-kind>
+        <option value="">全部型号</option>
+        <option value="general">通用模型</option>
+        <option value="specialist">专项模型</option>
+      </select>
+      <button type="button" data-only-selected disabled aria-pressed="false">
+        <span data-compare-label>只看已选</span><span data-selected-count>0</span>
+      </button>
     </div>
+    <button type="button" data-matrix-reset aria-label="重置筛选和已选型号" title="重置筛选和已选型号">
+      <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 3v5h5M2.8 7.8a7.2 7.2 0 1 1 .4 5" />
+      </svg>
+    </button>
   </div>
 
-  <div class="matrix-key" id="matrix-key">
-    <span class="status-native">● 原生能力</span><span class="status-tool">↗ 需要工具</span><span class="status-product">◇ 产品集成</span><span>× 明确不支持</span><span>— 尚未核实</span>
+  <div class="matrix-meta">
+    <div class="matrix-key" id="matrix-key">
+      {statuses.map((status) => (
+        <span class={`status-${status}`} title={legendFull[status]}>
+          <svg class="mark" aria-hidden="true" viewBox="0 0 16 16" width="20" height="20"><path d={marks[status]} /></svg>
+          <span class="full">{legendFull[status]}</span><span class="short">{legend[status]}</span>
+        </span>
+      ))}
+    </div>
+    <div class="matrix-how">
+      <span data-matrix-hint>点击标记查看条件与来源</span>
+      <div class="matrix-pages" hidden data-column-pages role="group" aria-label="横向浏览功能列">
+        <button type="button" aria-label="上一组功能列" aria-controls="matrix-scroll" data-columns-prev>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>
+        </button>
+        <span data-column-range role="status" aria-label="当前功能列"></span>
+        <button type="button" aria-label="下一组功能列" aria-controls="matrix-scroll" data-columns-next>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg>
+        </button>
+      </div>
+    </div>
+    <noscript>左右滑动查看其他功能</noscript>
   </div>
-  <p class="matrix-help">收录代表型号；以格子内的入口和来源日期为准。“尚未核实”不代表不支持。功能支持与效果优劣分开看。</p>
-  <div class="matrix-scroll" tabindex="0" role="region" aria-label="模型功能对照表，窄屏可左右滚动">
+
+  <div id="matrix-scroll" class="matrix-scroll" tabindex="0" role="region" aria-label="模型功能对照表，可左右滚动查看其他功能">
     <table class="matrix-table" aria-describedby="matrix-key">
-      <caption class="sr-only">模型与功能支持方式；选择单元格查看证据。标题链接可跳转功能解释。</caption>
-      <thead><tr><th scope="col" class="model-column">模型 / 使用入口</th>{capabilityGuides.map((cap) => <th scope="col" data-cap-column={cap.id}><a href={`#${cap.id}`} title={`了解${cap.title}`}>{cap.label}<span aria-hidden="true">↓</span></a></th>)}</tr></thead>
+      <caption class="sr-only">模型与功能支持方式。选择单元格查看依据。标题链接可跳转到功能说明。</caption>
+      <thead>
+        <tr>
+          <th scope="col" class="model-column">型号 <span>/ 使用入口</span></th>
+          {capabilityGuides.map((cap) => (
+            <th scope="col" data-cap-column={cap.id}>
+              <a href={`#${cap.id}`} title={`了解${cap.title}`}>{cap.label}</a>
+            </th>
+          ))}
+        </tr>
+      </thead>
       <tbody>
-        {models.map((model) => <tr data-cap-model={model.id} data-kind={model.kind} data-search={`${model.name} ${model.org} ${model.entry}`.normalize('NFKC').toLowerCase()}>
-          <th scope="row" class="model-column">
-            <div class="matrix-model-name"><label class="model-select" hidden><input type="checkbox" data-select-model={model.id} aria-label={`选择 ${model.name} 进行对比`} /></label><a href={link(`/models#${model.id}`)}>{model.name}</a></div>
-            <span class="model-entry">{model.entry}</span>
-          </th>
-          {capabilityGuides.map((cap) => {
-            const evidence = model.capabilities[cap.id];
-            return <td data-cap-column={cap.id}>{evidence ? <a class:list={['support-cell', `status-${evidence.status}`]} href={`#evidence-${model.id}-${cap.id}`} data-evidence-link aria-label={`${model.name} · ${cap.label}：${statusLabels[evidence.status]}，查看条件与来源`}><span aria-hidden="true">{symbols[evidence.status]}</span><small>{statusLabels[evidence.status]}</small></a> : <span class="unknown-cell" title="尚未核实；不代表不支持"><span aria-hidden="true">—</span><span class="sr-only">尚未核实</span></span>}</td>;
-          })}
-        </tr>)}
+        {models.map((model) => (
+          <tr data-cap-model={model.id} data-kind={model.kind} data-search={`${model.name} ${model.org} ${model.entry}`.normalize('NFKC').toLowerCase()}>
+            <th scope="row" class="model-column">
+              <label class="model-select" hidden>
+                <input type="checkbox" data-select-model={model.id} aria-label={`选择 ${model.name} 进行对比`} />
+              </label>
+              <a href={link(`/models#${model.id}`)}>{model.name}</a>
+              <span class="model-entry">{model.entry}</span>
+            </th>
+            {capabilityGuides.map((cap) => {
+              const evidence = model.capabilities[cap.id];
+              return (
+                <td data-cap-column={cap.id}>
+                  {evidence ? (
+                    <a class:list={['support-cell', `status-${evidence.status}`]} href={`#evidence-${model.id}-${cap.id}`} data-evidence-link
+                      title={`${model.name} · ${cap.label} · ${statusLabels[evidence.status]}`}
+                      aria-label={`${model.name} · ${cap.label}：${statusLabels[evidence.status]}，查看条件与来源`}>
+                      <svg class="mark" aria-hidden="true" viewBox="0 0 16 16" width="24" height="24"><path d={marks[evidence.status]} /></svg>
+                      <small>{statusLabels[evidence.status]}</small>
+                    </a>
+                  ) : (
+                    <span class="unknown-cell status-unknown" title="尚未核实，不代表不支持">
+                      <svg class="mark" aria-hidden="true" viewBox="0 0 16 16" width="24" height="24"><path d={marks.unknown} /></svg>
+                      <span class="sr-only">尚未核实</span>
+                    </span>
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
       </tbody>
     </table>
+    <p class="matrix-empty" data-matrix-empty hidden>没有匹配的型号，试试其他关键词或重置筛选。</p>
   </div>
-  <p class="matrix-empty" data-matrix-empty hidden>没有匹配的已收录型号。可以换个关键词，或重置筛选。</p>
-  <div class="matrix-foot"><p data-matrix-count role="status" aria-live="polite">显示 {models.length} 个型号</p><span>横向滚动看更多能力 · 勾选型号可缩小对比范围</span></div>
 
+  <div class="matrix-foot">
+    <p data-matrix-count role="status" aria-live="polite">显示 {models.length} 个型号</p>
+    <p>同一型号在不同入口的功能可能不同。待核实表示资料不足。</p>
+  </div>
   <details class="evidence-index" data-evidence-index>
-    <summary>逐项依据与使用条件</summary>
-    <p class="evidence-intro">下面保留所有已收录依据。表中的空白项尚未核实；这里不做能力评分，也不把文档核查写成实测。</p>
-    {models.map((model) => <section class="model-evidence">
-      <h3><a href={link(`/models#${model.id}`)}>{model.name}</a></h3><p>{model.note}</p>
-      {capabilityGuides.map((cap) => {
-        const evidence = model.capabilities[cap.id];
-        return evidence && <div class="evidence-item" id={`evidence-${model.id}-${cap.id}`} data-model-name={model.name} data-entry={model.entry} data-model-note={model.note}>
-          <h4>{cap.label} <span class:list={['evidence-status', `status-${evidence.status}`]}>{statusLabels[evidence.status]}</span></h4>
-          <p>{evidence.detail}</p><p class="evidence-source"><a href={evidence.source} target="_blank" rel="noopener noreferrer">{evidence.sourceLabel} ↗</a><span>资料核查：<time datetime={evidence.checkedAt}>{evidence.checkedAt}</time></span></p>
-        </div>;
-      })}
-    </section>)}
+    <summary>查看全部使用条件与来源 <span>{evidenceCount}</span></summary>
+    <p class="evidence-intro">以下依据来自文档核查，仅说明功能是否可用及其条件，不评价使用效果。</p>
+    {models.map((model) => (
+      <section class="model-evidence">
+        <h3><a href={link(`/models#${model.id}`)}>{model.name}</a></h3>
+        <p>{model.entry}</p>
+        <p>{model.note}</p>
+        {capabilityGuides.map((cap) => {
+          const evidence = model.capabilities[cap.id];
+          return evidence && (
+            <div class="evidence-item" id={`evidence-${model.id}-${cap.id}`} data-model-name={model.name} data-entry={model.entry} data-model-note={model.note}>
+              <h4><span class="evidence-model">{model.name} · </span>{cap.label} <span class:list={['evidence-status', `status-${evidence.status}`]}>{statusLabels[evidence.status]}</span></h4>
+              <p>{evidence.detail}</p>
+              <p class="evidence-source">
+                <a href={evidence.source} target="_blank" rel="noopener noreferrer">{evidence.sourceLabel} ↗</a>
+                <span>核查于 <time datetime={evidence.checkedAt}>{evidence.checkedAt}</time></span>
+              </p>
+            </div>
+          );
+        })}
+        <a href="#comparison-title">回到对照表 ↑</a>
+      </section>
+    ))}
   </details>
   <dialog class="evidence-dialog" aria-labelledby="evidence-dialog-title" data-evidence-dialog>
-    <div class="dialog-top"><p>功能依据</p><button type="button" data-close-evidence aria-label="关闭功能依据">关闭 ×</button></div>
-    <h2 id="evidence-dialog-title"></h2><p data-dialog-entry class="dialog-entry"></p><div data-dialog-content></div><p data-dialog-note class="dialog-note"></p>
+    <div class="dialog-top">
+      <h2 id="evidence-dialog-title"></h2>
+      <button type="button" data-close-evidence aria-label="关闭功能依据">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16"><path d="m3 3 10 10m0-10L3 13"/></svg>
+      </button>
+    </div>
+    <p data-dialog-entry class="dialog-entry"></p>
+    <div data-dialog-content></div>
+    <p data-dialog-note class="dialog-note"></p>
   </dialog>
 </section>
 
@@ -83,7 +181,45 @@ const symbols = { native: '●', tool: '↗', product: '◇', unsupported: '×' 
     const reset = matrix.querySelector<HTMLButtonElement>('[data-matrix-reset]')!;
     const count = matrix.querySelector<HTMLElement>('[data-matrix-count]')!;
     const empty = matrix.querySelector<HTMLElement>('[data-matrix-empty]')!;
+    const compareLabel = onlySelected.querySelector<HTMLElement>('[data-compare-label]')!;
+    const selectedCount = onlySelected.querySelector<HTMLElement>('[data-selected-count]')!;
+    const viewport = matrix.querySelector<HTMLElement>('#matrix-scroll')!;
+    const frozen = viewport.querySelector<HTMLElement>('thead .model-column')!;
+    const pages = matrix.querySelector<HTMLElement>('[data-column-pages]')!;
+    const hint = matrix.querySelector<HTMLElement>('[data-matrix-hint]')!;
+    const range = pages.querySelector<HTMLElement>('[data-column-range]')!;
+    const prev = pages.querySelector<HTMLButtonElement>('[data-columns-prev]')!;
+    const next = pages.querySelector<HTMLButtonElement>('[data-columns-next]')!;
     let selectedOnly = false;
+    let columnCount = groups[0].dataset.columns!.split(',').length;
+    let pageSize = 1;
+    let columnWidth = 0;
+
+    function updatePages() {
+      if (pages.hidden) return;
+      const offset = Math.max(0, Math.min(columnCount - pageSize, Math.round(viewport.scrollLeft / columnWidth)));
+      const value = `${offset + 1}–${offset + pageSize} / ${columnCount}`;
+      if (range.textContent !== value) range.textContent = value;
+      prev.disabled = viewport.scrollLeft <= 1;
+      next.disabled = viewport.scrollLeft + viewport.clientWidth >= viewport.scrollWidth - 1;
+    }
+
+    // Fit whole columns next to the sticky model names, even with a scrollbar.
+    function fitColumns() {
+      const available = viewport.clientWidth - frozen.getBoundingClientRect().width;
+      if (available <= 0) return;
+      pageSize = Math.min(columnCount, Math.max(1, Math.floor(available / 64)));
+      columnWidth = available / pageSize;
+      viewport.style.setProperty('--column-width', `${columnWidth}px`);
+      viewport.classList.toggle('show-labels', columnWidth >= 104);
+      pages.hidden = pageSize >= columnCount;
+      hint.textContent = pages.hidden ? '点击标记查看条件与来源' : '左右滑动，点标记看来源';
+      updatePages();
+    }
+
+    prev.addEventListener('click', () => viewport.scrollBy({ left: -columnWidth * pageSize }));
+    next.addEventListener('click', () => viewport.scrollBy({ left: columnWidth * pageSize }));
+    viewport.addEventListener('scroll', updatePages, { passive: true });
 
     function apply() {
       const words = query.value.normalize('NFKC').trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -91,33 +227,67 @@ const symbols = { native: '●', tool: '↗', product: '◇', unsupported: '×' 
       if (!checked.size) selectedOnly = false;
       onlySelected.disabled = checked.size === 0;
       onlySelected.setAttribute('aria-pressed', String(selectedOnly));
-      onlySelected.textContent = `${selectedOnly ? '显示全部' : '只看已选'}（${checked.size}）`;
+      compareLabel.textContent = selectedOnly ? '显示全部' : '只看已选';
+      selectedCount.textContent = String(checked.size);
       let shown = 0;
       for (const row of rows) {
-        row.hidden = !((!kind.value || row.dataset.kind === kind.value) && words.every((word) => row.dataset.search?.includes(word)) && (!selectedOnly || checked.has(row.dataset.capModel)));
+        const selected = checked.has(row.dataset.capModel);
+        const matches = (!kind.value || row.dataset.kind === kind.value)
+          && words.every((word) => row.dataset.search?.includes(word));
+        row.classList.toggle('selected', selected);
+        row.hidden = selectedOnly ? !selected : !matches;
         if (!row.hidden) shown++;
       }
       empty.hidden = shown > 0;
       count.textContent = `显示 ${shown} / ${rows.length} 个型号${checked.size ? ` · 已选 ${checked.size} 个` : ''}`;
     }
+
     function showGroup(button: HTMLButtonElement) {
-      const visible = new Set(button.dataset.columns?.split(','));
+      const visible = new Set(button.dataset.columns!.split(','));
       groups.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
       columns.forEach((column) => { column.hidden = !visible.has(column.dataset.capColumn!); });
+      columnCount = visible.size;
+      viewport.scrollLeft = 0;
+      fitColumns();
     }
+
+    function filterModels() {
+      selectedOnly = false;
+      viewport.scrollTop = 0;
+      apply();
+    }
+
     groups.forEach((button) => button.addEventListener('click', () => showGroup(button)));
-    query.addEventListener('input', apply);
-    kind.addEventListener('change', apply);
+    query.addEventListener('input', filterModels);
+    kind.addEventListener('change', filterModels);
     selection.forEach((box) => box.addEventListener('change', apply));
-    onlySelected.addEventListener('click', () => { selectedOnly = !selectedOnly; apply(); });
+    onlySelected.addEventListener('click', () => {
+      // A comparison includes selections made across different searches and model types.
+      query.value = '';
+      kind.value = '';
+      selectedOnly = !selectedOnly;
+      viewport.scrollTop = 0;
+      apply();
+    });
     reset.addEventListener('click', () => {
-      query.value = ''; kind.value = ''; selectedOnly = false;
+      query.value = '';
+      kind.value = '';
       selection.forEach((box) => { box.checked = false; });
-      showGroup(groups[0]); apply(); query.focus();
+      filterModels();
+      showGroup(groups[0]);
+      query.focus();
     });
     matrix.querySelector<HTMLElement>('[data-matrix-controls]')!.hidden = false;
     matrix.querySelectorAll<HTMLElement>('.model-select').forEach((label) => { label.hidden = false; });
     apply();
+    fitColumns();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(fitColumns);
+      observer.observe(viewport);
+      observer.observe(frozen);
+    } else {
+      window.addEventListener('resize', fitColumns);
+    }
 
     const dialog = matrix.querySelector<HTMLDialogElement>('[data-evidence-dialog]')!;
     const title = dialog.querySelector<HTMLElement>('#evidence-dialog-title')!;
@@ -125,6 +295,7 @@ const symbols = { native: '●', tool: '↗', product: '◇', unsupported: '×' 
     const content = dialog.querySelector<HTMLElement>('[data-dialog-content]')!;
     const note = dialog.querySelector<HTMLElement>('[data-dialog-note]')!;
     matrix.querySelectorAll<HTMLAnchorElement>('[data-evidence-link]').forEach((anchor) => anchor.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const evidence = document.getElementById(anchor.hash.slice(1));
       if (!evidence || typeof dialog.showModal !== 'function') return;
       event.preventDefault();
@@ -132,14 +303,23 @@ const symbols = { native: '●', tool: '↗', product: '◇', unsupported: '×' 
       entry.textContent = evidence.dataset.entry ?? '';
       note.textContent = evidence.dataset.modelNote ?? '';
       const copy = evidence.cloneNode(true) as HTMLElement;
-      copy.removeAttribute('id'); content.replaceChildren(copy); dialog.showModal();
+      copy.removeAttribute('id');
+      content.replaceChildren(copy);
+      dialog.showModal();
     }));
     dialog.querySelector<HTMLButtonElement>('[data-close-evidence]')!.addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', (event) => { if (event.target === dialog) { const box = dialog.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close(); } });
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    });
+    const index = matrix.querySelector<HTMLDetailsElement>('[data-evidence-index]')!;
     function revealEvidenceHash() {
       if (!location.hash.startsWith('#evidence-')) return;
       const target = document.getElementById(location.hash.slice(1));
-      if (target) { matrix!.querySelector<HTMLDetailsElement>('[data-evidence-index]')!.open = true; target.scrollIntoView({ block: 'center' }); }
+      if (!target) return;
+      index.open = true;
+      target.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
     window.addEventListener('hashchange', revealEvidenceHash);
     revealEvidenceHash();
@@ -147,78 +327,225 @@ const symbols = { native: '●', tool: '↗', product: '◇', unsupported: '×' 
 </script>
 
 <style>
-  .comparison { margin-bottom: 48px; }
-  .matrix-heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding: 0 0 20px; }
-  .section-kicker { margin: 0 0 7px; font-size: 10px; letter-spacing: 1.5px; color: var(--accent); }
-  .matrix-heading h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.6px; }
-  .matrix-heading > p { margin: 0; font-size: 12px; color: var(--text-muted); text-align: right; }
-  .matrix-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 15px 0 12px; border-top: 1px solid var(--text); }
-  .matrix-groups { display: flex; flex-wrap: wrap; gap: 6px; }
-  .matrix-groups button, .matrix-search button, .matrix-search select { background: transparent; border: 1px solid var(--border); color: var(--text); font: inherit; font-size: 12px; padding: 7px 12px; cursor: pointer; }
-  .matrix-groups button[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--bg); }
-  .matrix-search { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
-  .matrix-search input { background: transparent; border: 1px solid var(--border); font: inherit; font-size: 13px; color: var(--text); padding: 8px 12px; min-width: 140px; width: 180px; }
-  .matrix-search button:disabled { opacity: .5; cursor: default; }
-  .matrix-search button[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
-  .matrix-key { display: flex; gap: 9px 21px; flex-wrap: wrap; font-size: 11px; padding: 11px 0 5px; }
-  .matrix-help { margin: 0 0 16px; color: var(--text-muted); font-size: 11px; }
-  .matrix-scroll { position: relative; width: 100%; overflow: auto; max-height: 720px; border-block: 1px solid var(--border-strong); overscroll-behavior-x: contain; }
-  .matrix-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; line-height: 1.5; }
-  .matrix-table th, .matrix-table td { border-bottom: 1px solid var(--border); padding: 10px 6px; text-align: center; min-width: 71px; }
-  .matrix-table thead th { position: sticky; top: 0; z-index: 2; background: #e9ebe3; border-bottom-color: var(--border-strong); font-size: 11px; font-weight: 600; height: 55px; }
-  .matrix-table thead a { display: block; white-space: nowrap; }
-  .matrix-table thead a span { display: block; color: var(--text-muted); font-size: 11px; }
-  .matrix-table .model-column { position: sticky; left: 0; text-align: left; min-width: 205px; width: 238px; padding: 12px 14px; background: var(--bg); z-index: 1; border-right: 1px solid var(--border); }
-  .matrix-table thead .model-column { z-index: 3; background: #e9ebe3; }
-  .matrix-model-name { display: flex; align-items: start; gap: 8px; }
-  .matrix-model-name a { font-size: 12px; font-weight: 600; }
-  .model-entry { display: block; padding-top: 5px; font-weight: 400; font-size: 10px; line-height: 1.5; color: var(--text-muted); }
-  .model-select { display: flex; flex-shrink: 0; padding-top: 2px; }
-  .model-select input { margin: 0; width: 13px; height: 13px; accent-color: var(--editorial-green); }
-  .support-cell { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 48px; min-height: 40px; border-radius: 3px; font-size: 14px; }
-  .support-cell:hover { background: var(--bg-sunken); }
-  .support-cell small { font-size: 10px; }
-  .status-native { color: #335b48; }
-  .status-tool { color: #9b4a2c; }
-  .status-product { color: #565c86; }
-  .status-unsupported, .unknown-cell { color: var(--text-muted); }
-  .unknown-cell { opacity: .65; }
-  .matrix-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px; padding: 11px 0; color: var(--text-muted); font-size: 11px; }
-  .matrix-foot p { margin: 0; }
-  .matrix-empty { padding: 25px; text-align: center; color: var(--text-muted); background: var(--bg-sunken); }
-  .evidence-index { margin-top: 5px; font-size: 12px; }
-  .evidence-index > summary { width: fit-content; cursor: pointer; color: var(--editorial-green); }
-  .evidence-intro { color: var(--text-muted); }
-  .model-evidence { padding: 20px 0; border-bottom: 1px solid var(--border); max-width: 780px; }
-  .model-evidence h3 { font-size: 18px; margin: 0 0 8px; }
-  .evidence-item { margin: 15px 0; padding-top: 10px; border-top: 1px solid var(--border); scroll-margin-top: 30px; }
-  .evidence-item h4 { margin: 0 0 9px; font-size: 15px; }
-  .evidence-item p { margin: 0 0 13px; line-height: 1.9; }
-  .evidence-status { display: inline-block; margin-left: 10px; font-size: 11px; font-weight: 400; }
-  .evidence-source { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--text-muted); font-size: 11px; }
-  .evidence-source a { color: var(--editorial-green); text-decoration: underline; text-underline-offset: 3px; }
-  .evidence-dialog { width: min(560px, calc(100% - 32px)); max-height: 85vh; overflow-y: auto; padding: 26px; color: var(--text); background: var(--bg); border: 1px solid var(--border-strong); box-shadow: 0 15px 70px #15251b30; }
-  .evidence-dialog::backdrop { background: #1b27235e; }
-  .dialog-top { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 25px; }
-  .dialog-top p { font-size: 11px; letter-spacing: 1px; color: var(--accent); margin: 0; }
-  .dialog-top button { background: transparent; color: var(--text); border: 0; cursor: pointer; font: inherit; font-size: 12px; }
-  .evidence-dialog h2 { font-size: 23px; line-height: 1.4; margin: 0 0 9px; }
-  .dialog-entry { font-size: 12px; color: var(--text-muted); margin-bottom: 20px; }
-  .dialog-note { border-top: 1px solid var(--border); padding-top: 14px; margin-bottom: 0; font-size: 12px; line-height: 1.8; color: var(--text-muted); }
-  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .comparison {
+    position: relative;
+    --model-width: 232px;
+    --control-height: 38px;
+    --column-width: 72px;
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   [hidden] { display: none !important; }
-  @media (max-width: 700px) {
-    .matrix-heading { align-items: start; }
-    .matrix-heading h2 { font-size: 21px; }
-    .matrix-heading > p { max-width: 145px; font-size: 10px; }
-    .matrix-search { width: 100%; }
-    .matrix-search input { width: 100%; }
-    .matrix-search select { flex: 1; }
-    .matrix-key { gap: 6px 13px; font-size: 10px; }
-    .matrix-scroll { max-height: 630px; }
-    .matrix-table .model-column { min-width: 155px; max-width: 155px; padding-inline: 10px; }
-    .matrix-model-name a { font-size: 11px; }
-    .matrix-table th, .matrix-table td { min-width: 69px; }
-    .evidence-dialog { padding: 21px; }
+  .matrix-controls, .matrix-groups, .matrix-search, .matrix-meta, .matrix-how, .matrix-pages, .matrix-key, .matrix-key > span, .matrix-foot, .dialog-top {
+    display: flex;
+    align-items: center;
+  }
+  .matrix-controls { gap: 8px; }
+  button, select, .search-field input {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-raised);
+    border-radius: 7px;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  button { display: inline-flex; justify-content: center; align-items: center; gap: 6px; white-space: nowrap; }
+  button:not(:disabled):hover, select:hover, .search-field input:hover { border-color: var(--text-muted); }
+  button:disabled { color: var(--text-muted); cursor: default; background: var(--bg-sunken); }
+  .matrix-controls :is(input, select, button) { min-height: var(--control-height); padding: 0 12px; }
+  .matrix-groups { gap: 2px; }
+  .matrix-groups button { border-color: transparent; background: transparent; color: var(--text-muted); font-weight: 500; }
+  .matrix-groups button:not(:disabled):hover { border-color: transparent; color: var(--text); background: var(--bg-sunken); }
+  .matrix-groups button[aria-pressed="true"], .matrix-groups button[aria-pressed="true"]:not(:disabled):hover, [data-only-selected][aria-pressed="true"] {
+    background: var(--text);
+    color: var(--bg-raised);
+    border-color: var(--text);
+  }
+  .short { display: none; }
+  .matrix-search { gap: 8px; min-width: 0; margin-left: auto; }
+  .search-field { position: relative; min-width: 0; flex: 1; }
+  .search-field svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+  .matrix-controls .search-field input { display: block; cursor: text; width: 100%; min-width: 0; padding-left: 36px; }
+  .search-field input::placeholder { color: var(--text-muted); }
+  .matrix-controls select { padding: 0 6px 0 10px; }
+  .matrix-controls [data-matrix-reset] { width: var(--control-height); flex: none; padding: 0; color: var(--text-muted); }
+  [data-selected-count] { font: 13px/1 var(--font-mono); }
+  [data-only-selected]:enabled[aria-pressed="false"] { border-color: var(--text); }
+  [data-only-selected]:enabled[aria-pressed="false"] [data-selected-count] { color: var(--accent); font-weight: 700; }
+
+  .matrix-meta, .matrix-foot { justify-content: space-between; flex-wrap: wrap; font-size: 13px; color: var(--text-muted); }
+  .matrix-meta { margin: 18px 0 12px; gap: 7px 14px; }
+  .matrix-key { gap: clamp(14px, 1.6vw, 24px); }
+  .matrix-key > span { gap: 6px; white-space: nowrap; color: var(--text); }
+  .matrix-how { gap: 14px; margin-left: auto; }
+  .matrix-pages { gap: 6px; }
+  .matrix-pages button, .dialog-top button { width: 34px; height: 34px; padding: 0; }
+  .matrix-pages button:disabled { opacity: .6; }
+  .matrix-pages svg, .dialog-top svg, .mark { stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  [data-column-range] { text-align: center; min-width: 70px; color: var(--text); font: 13px/1.4 var(--font-mono); }
+  .status-native { --ink: #356750; --fill: #e2f1e9; }
+  .status-tool { --ink: #a44822; --fill: #fbeddf; }
+  .status-product { --ink: #505597; --fill: #eaecfa; }
+  .status-unsupported { --ink: #706f69; --fill: #f0efeb; }
+  .status-unknown { --ink: #a6a49e; --fill: transparent; }
+  .mark { color: var(--ink); background: var(--fill); border-radius: 50%; padding: 4px; stroke-width: 2; }
+  .matrix-key .mark { padding: 3px; }
+  .status-unknown .mark { stroke-width: 1.4; }
+
+  .matrix-scroll {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    overflow: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline-start: var(--model-width);
+    scroll-padding-block-start: 46px;
+    scroll-snap-type: x proximity;
+    max-height: clamp(360px, 65svh, 700px);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--bg-raised);
+    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: thin;
+  }
+  .matrix-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 1.4; }
+  .matrix-table :is(th, td) { padding: 0; text-align: center; border-bottom: 1px solid var(--border); }
+  .matrix-table tbody tr:last-child > * { border-bottom: none; }
+  .matrix-table .model-column {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: var(--model-width);
+    min-width: var(--model-width);
+    max-width: var(--model-width);
+    padding: 10px 12px 10px 16px;
+    border-right: 1px solid var(--border);
+    background: var(--bg-raised);
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .matrix-table thead th, .matrix-table thead .model-column {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bg-sunken);
+    height: 46px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .matrix-table thead th[data-cap-column] { min-width: var(--column-width); scroll-snap-align: none start; }
+  .matrix-table thead a { display: block; padding-block: 12px; }
+  .matrix-table thead a:is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+  .matrix-table thead .model-column { z-index: 3; }
+  .matrix-table thead .model-column span { font-weight: 400; color: var(--text-muted); }
+  .matrix-table :is(th a, td a):focus-visible { outline-offset: -2px; }
+  .matrix-table tbody tr:is(:hover, :focus-within) > * { background: var(--bg); }
+  .matrix-table tbody tr.selected > * { background: color-mix(in srgb, var(--accent-soft) 54%, var(--bg-raised)); }
+  .matrix-table tbody tr.selected th { box-shadow: inset 3px 0 var(--accent); }
+  .model-select { position: absolute; inset: 0 auto 0 0; width: 44px; display: grid; place-items: center; cursor: pointer; }
+  .model-select input { margin: 0; width: 16px; height: 16px; accent-color: var(--text); cursor: pointer; }
+  .model-column:has(.model-select:not([hidden])) { padding-left: 44px; }
+  .model-column a { display: block; font-size: 15px; font-weight: 650; }
+  .model-entry { display: block; margin-top: 3px; font-size: 12px; line-height: 1.45; font-weight: 400; color: var(--text-muted); }
+  .support-cell, .unknown-cell { display: flex; align-items: center; justify-content: center; min-height: 50px; gap: 6px; }
+  .support-cell { color: var(--ink); }
+  .support-cell small { display: none; font-size: 13px; white-space: nowrap; }
+  .show-labels .support-cell small { display: inline; }
+  .support-cell:is(:hover, :focus-visible) { color: var(--ink); }
+  .support-cell:is(:hover, :focus-visible) .mark { color: white; background: var(--ink); }
+  .matrix-empty { position: sticky; left: 0; text-align: center; padding: 24px 12px; margin: 0; font-size: 14px; color: var(--text-muted); }
+  .matrix-foot { margin-top: 12px; gap: 4px 16px; }
+  .matrix-foot p { margin: 0; }
+  [data-matrix-count] { font-variant-numeric: tabular-nums; color: var(--text); }
+
+  .evidence-index { margin-top: 12px; font-size: 14px; }
+  .evidence-index summary { width: fit-content; cursor: pointer; padding: 5px 0; }
+  .evidence-index summary:hover { color: var(--accent); }
+  .evidence-index summary span { color: var(--text-muted); font: 13px var(--font-mono); margin-left: 6px; }
+  .evidence-intro, .model-evidence > p { color: var(--text-muted); margin: 4px 0; }
+  .model-evidence { padding: 26px 0; border-bottom: 1px solid var(--border-strong); max-width: 800px; }
+  .model-evidence h3 { font-size: 19px; margin: 0 0 8px; }
+  .model-evidence > a { color: var(--editorial-green); }
+  .evidence-item { padding: 18px 0; border-top: 1px solid var(--border); margin-top: 14px; scroll-margin-top: 20px; font-size: 15px; }
+  .evidence-item:target { background: var(--accent-soft); border-radius: 8px; padding-inline: 16px; }
+  .evidence-model { display: none; }
+  .evidence-item:target .evidence-model { display: inline; }
+  .evidence-item h4 { flex-wrap: wrap; margin: 0; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+  .evidence-item p { margin: 10px 0 0; line-height: 1.75; }
+  .evidence-status { padding: 1px 7px; border-radius: 5px; font-size: 13px; font-weight: 500; background: var(--fill); color: var(--ink); }
+  .evidence-source { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; color: var(--text-muted); font-size: 13px; }
+  .evidence-source time { font-family: var(--font-mono); }
+  .evidence-source a { color: var(--editorial-green); text-decoration: underline; text-underline-offset: 4px; }
+  .evidence-dialog {
+    width: min(540px, calc(100% - 32px));
+    max-height: 85svh;
+    padding: 24px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: var(--text);
+    background: var(--bg-raised);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    box-shadow: 0 15px 70px #211b1533;
+  }
+  .evidence-dialog::backdrop { background: #1c1b1966; }
+  .dialog-top { justify-content: space-between; gap: 16px; }
+  .dialog-top button { flex: none; }
+  .dialog-top h2 { margin: 0; font-size: 22px; line-height: 1.34; overflow-wrap: anywhere; }
+  .dialog-entry { font-size: 14px; color: var(--text-muted); margin: 5px 0 18px; }
+  .dialog-note { border-top: 1px solid var(--border); margin: 0; padding-top: 15px; color: var(--text-muted); font-size: 14px; line-height: 1.75; }
+
+  @media (max-width: 1090px) {
+    .comparison { --model-width: 210px; }
+    .matrix-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    .matrix-groups { grid-area: 1 / 1 / 2 / -1; }
+    .matrix-search { width: 100%; margin: 0; }
+    .matrix-table thead th { font-size: 13px; }
+    .matrix-key .short { display: inline; }
+    .matrix-key .full { display: none; }
+  }
+  @media (max-width: 800px) {
+    .matrix-meta { margin: 14px 0 10px; }
+    .matrix-key { gap: 14px; }
+    .matrix-how { width: 100%; justify-content: space-between; }
+    .matrix-scroll { max-height: clamp(340px, 61svh, 600px); }
+  }
+  @media (max-width: 650px) {
+    .comparison { --model-width: clamp(132px, 37.5vw, 176px); }
+    .matrix-groups { grid-area: auto; justify-content: space-between; gap: 0; }
+    .matrix-groups span:first-child { display: none; }
+    .matrix-groups .short { display: inline; }
+    .matrix-search { grid-area: 2 / 1 / 3 / -1; gap: 6px; }
+    .matrix-controls { gap: 8px 4px; }
+    .matrix-controls :is(select, button) { font-size: 13px; padding-inline: 7px; }
+    .matrix-controls select { padding-inline: 5px 1px; }
+    .matrix-controls .search-field input { font-size: 16px; padding-inline: 30px 4px; }
+    .matrix-controls .search-field input::placeholder { font-size: 13px; }
+    .search-field svg { left: 8px; width: 15px; }
+    .matrix-key { width: 100%; justify-content: space-between; gap: 4px; font-size: 12px; }
+    .matrix-key > span { gap: 3px; }
+    .matrix-key .mark { width: 18px; height: 18px; padding: 2px; }
+    .matrix-foot, .matrix-how { font-size: 12px; }
+    .matrix-pages { gap: 3px; }
+    .matrix-table .model-column { padding: 9px 8px 9px 10px; }
+    .matrix-table .model-column:has(.model-select:not([hidden])) { padding-left: 33px; }
+    .model-select { width: 33px; }
+    .model-column a { font-size: 14px; }
+    .model-entry { font-size: 12px; }
+    .evidence-dialog { padding: 18px; }
+  }
+  @media (max-width: 380px) {
+    .matrix-controls :is(button, select) { padding-inline: 4px; gap: 4px; }
+    .matrix-controls .search-field input { padding-inline: 6px 1px; }
+    .search-field svg { display: none; }
+    .matrix-key > span { gap: 1px; }
+    .matrix-key .mark { width: 16px; height: 16px; }
+    .matrix-how { gap: 4px; }
+    .matrix-pages button { width: 31px; }
+    [data-column-range] { min-width: 62px; font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .matrix-scroll { scroll-behavior: smooth; }
   }
 </style>

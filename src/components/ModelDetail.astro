@@ -26,7 +26,8 @@ const push = (label: string, value: string | null | undefined) => {
 };
 
 push('参数量', formatParams(s?.params));
-push('上下文窗口', formatContext(s?.contextTokens) && `${formatContext(s?.contextTokens)} token`);
+const context = formatContext(s?.contextTokens);
+push('上下文窗口', context && `${context} token`);
 push('权重体积', formatBytes(s?.weightsBytes));
 push(
   'MoE 结构',
@@ -64,115 +65,102 @@ const gapDays =
       )
     : null;
 
-const hasContent = rows.length > 0 || diffs.length > 0 || d.changes.length > 0 || !!prev;
+const changes = d.changes.map((text) => {
+  const source = text.match(/^(.+?)：(https?:\/\/\S+)$/);
+  return source ? { text: source[1], href: source[2] } : { text };
+});
+const summary = changes.length
+  ? `${changes.length} 条要点${rows.length ? '与规格' : ''}`
+  : rows.length ? '模型规格' : '版本沿革';
 ---
 
-{
-  hasContent && (
-    <details class="md">
-      <summary>
-        {d.changes.length > 0 ? '更新详情' : s ? '规格与变化' : '版本沿革'}
-        {d.changes.length > 0 && <span class="md__badge">{d.changes.length} 项更新</span>}
-        {d.changes.length === 0 && diffs.length > 0 && (
-          <span class="md__badge">相比上一代有 {diffs.length} 项变化</span>
-        )}
-      </summary>
+{(changes.length > 0 || rows.length > 0 || prev) && (
+  <details class="md">
+    <summary aria-label={`${d.name} · ${summary}`}>
+      {summary}
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m3.5 6 4.5 4.5L12.5 6" />
+      </svg>
+    </summary>
+    <div class="md__body">
+      <div class="md__columns">
+        {(changes.length > 0 || prev) && (
+          <div class="md__updates">
+            {changes.length > 0 && (
+              <div>
+                <h4 class="md__label">更新要点</h4>
+                <ul class="md__changes">
+                  {changes.map((change) => (
+                    <li>
+                      {change.href
+                        ? <a href={change.href} target="_blank" rel="noopener noreferrer">{change.text} ↗</a>
+                        : change.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
-      <div class="md__body">
-        {d.changes.length > 0 && (
-          <div class="md__what">
-            <p class="md__label">这次更新了什么</p>
-            <ul class="md__changes">
-              {d.changes.map((c) => (
-                <li>{c}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {prev && diffs.length === 0 && (
-          <div class="md__lineage">
-            <p class="md__label">上一代</p>
-            <p>
-              <a href={`#${prev.data.id}`}>{prev.data.name}</a>
-              <span class="md__gap">
-                {prev.data.date}
-                {gapDays != null && gapDays > 0 && ` · 间隔 ${gapDays} 天`}
-              </span>
-            </p>
-            {!s && (
-              <p class="md__hint">
-                尚未收录结构化规格，具体信息以
-                <a href={d.url} target="_blank" rel="noopener noreferrer">
-                  官方公告
-                </a>
-                或模型卡为准。
-              </p>
+            {prev && (
+              <div class="md__diff">
+                <h4 class="md__label">{diffs.length ? '版本变化' : '上一代模型'}</h4>
+                <div class="md__previous">
+                  <a href={`#${prev.data.id}`}>{prev.data.name}</a>
+                  <span>
+                    <time datetime={prev.data.date}>{prev.data.date}</time>
+                    {gapDays != null && gapDays > 0 && ` · 间隔 ${gapDays} 天`}
+                  </span>
+                </div>
+                {diffs.length > 0 && (
+                  <ul>
+                    {diffs.map((diff) => (
+                      <li>
+                        <span class="md__diff-key">
+                          {specConcepts[diff.label] ? <ConceptLink id={specConcepts[diff.label]}>{diff.label}</ConceptLink> : diff.label}
+                        </span>
+                        <span class="md__from">{diff.from}</span>
+                        <span class="md__arrow">→</span>
+                        <span class="md__to">{diff.to}</span>
+                        {diff.ratio && <span class="md__ratio">{diff.ratio}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             )}
           </div>
         )}
-
-        {diffs.length > 0 && prev && (
-          <div class="md__diff">
-            <p class="md__label">
-              相比 <strong>{prev.data.name}</strong>（{prev.data.date}
-              {gapDays != null && gapDays > 0 && ` · 间隔 ${gapDays} 天`}）
-            </p>
-            <ul>
-              {diffs.map((x) => (
-                <li>
-                  <span class="md__diff-key">
-                    {specConcepts[x.label] ? <ConceptLink id={specConcepts[x.label]}>{x.label}</ConceptLink> : x.label}
-                  </span>
-                  <span class="md__from">{x.from}</span>
-                  <span class="md__arrow" data-dir={x.direction}>
-                    →
-                  </span>
-                  <span class="md__to" data-dir={x.direction}>
-                    {x.to}
-                  </span>
-                  {x.ratio && <span class="md__ratio">{x.ratio}</span>}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
         {rows.length > 0 && (
           <div>
-            {/* 有差异区时必须给规格表一个标题，否则两段会连成一片，读者分不清
-                哪些是「变化」哪些是「现状」 */}
-            {diffs.length > 0 && <p class="md__label">本代规格</p>}
+            <h4 class="md__label">模型规格</h4>
             <dl class="md__specs">
-              {rows.map(([k, v]) => (
+              {rows.map(([label, value]) => (
                 <>
-                  <dt>{specConcepts[k] ? <ConceptLink id={specConcepts[k]}>{k}</ConceptLink> : k}</dt>
-                  <dd>{v}</dd>
+                  <dt>{specConcepts[label] ? <ConceptLink id={specConcepts[label]}>{label}</ConceptLink> : label}</dt>
+                  <dd>{value}</dd>
                 </>
               ))}
             </dl>
           </div>
         )}
+      </div>
 
-        <p class="md__foot">
+      {(s?.arxiv || s?.fetchedAt || !s) && (
+        <div class="md__foot">
           {s?.arxiv && (
-            <a
-              href={`https://arxiv.org/abs/${s.arxiv}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              配套论文 arXiv:{s.arxiv}
+            <a href={`https://arxiv.org/abs/${s.arxiv}`} target="_blank" rel="noopener noreferrer">
+              配套论文 arXiv {s.arxiv} ↗
             </a>
           )}
           {s?.fetchedAt && (
             <span>
-              规格抓取于 {s.fetchedAt}，来自 <ConceptLink id="local-deployment">Hugging Face</ConceptLink> <ConceptLink id="api">API</ConceptLink> 与模型配置文件（config.json）。下载量会变，引用请带日期。
+              规格采集于 {s.fetchedAt}，来自 <ConceptLink id="local-deployment">Hugging Face</ConceptLink>
+              {' '}<ConceptLink id="api">API</ConceptLink> 和模型配置文件。下载量与收藏数会随时间变化。
             </span>
           )}
-          {/* 沿革区已有规格缺失说明时，不再重复 */}
-          {!s && !prev && <span>尚未收录结构化规格，具体信息以官方公告或模型卡为准。</span>}
-        </p>
-      </div>
-    </details>
-  )
-}
+          {!s && <span>尚未收录结构化规格，请以发布方公告或模型卡为准。</span>}
+        </div>
+      )}
+    </div>
+  </details>
+)}

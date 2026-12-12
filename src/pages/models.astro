@@ -2,154 +2,188 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ModelDetail from '../components/ModelDetail.astro';
-import { link, daysAgo } from '../lib/utils';
+import { link } from '../lib/utils';
+import '../styles/timeline.css';
 
-const models = (await getCollection('models')).sort((a, b) =>
-  b.data.date.localeCompare(a.data.date),
-);
+const [models, issues] = await Promise.all([
+  getCollection('models'),
+  getCollection('issues', ({ data }) => !data.draft),
+]);
+models.sort((a, b) => b.data.date.localeCompare(a.data.date));
 
-const orgs = [...new Set(models.map((m) => m.data.org))].sort((a, b) => a.localeCompare(b));
-
-// prev 存的是 id，这里查成条目本身，供详情区算版本差异
-const byId = new Map(models.map((m) => [m.data.id, m]));
-
-// 按年份分组，方便扫读
+const orgs = [...new Set(models.map(({ data }) => data.org))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+const months = [...new Set(models.map(({ data }) => data.date.slice(0, 7)))];
+const byId = new Map(models.map((model) => [model.data.id, model]));
+const issueLinks = new Map(issues.map(({ data, id }) => [data.issue, link(`/issues/${id}`)]));
 const byYear = new Map<string, typeof models>();
-for (const m of models) {
-  const year = m.data.date.slice(0, 4);
+for (const model of models) {
+  const year = model.data.date.slice(0, 4);
   if (!byYear.has(year)) byYear.set(year, []);
-  byYear.get(year)!.push(m);
+  byYear.get(year)!.push(model);
 }
-const years = [...byYear.keys()].sort((a, b) => b.localeCompare(a));
+const description = '按发布时间查看更新要点、版本变化和来源。';
 ---
 
-<BaseLayout
-  title="模型时间线"
-  description="按发布日期整理模型更新，附主要变化、已收录的规格与来源链接。"
-  wide
->
-  <div class="editorial-page">
-  <header class="page-header">
-    <p class="page-kicker">MODEL CHRONICLE / 模型档案</p>
-    <div class="page-heading-row">
-      <div>
-        <h1>模型时间线</h1>
-        <p class="lede">沿着时间，看模型怎样变化。记录发布、版本与开放动态，保留主要变化、已收录的规格和原始来源。</p>
+<BaseLayout title="模型时间线" description={description} wide>
+  <div class="editorial-page model-page">
+    <header class="page-header">
+      <div class="page-heading-row">
+        <div>
+          <h1>模型时间线</h1>
+          <p class="lede">{description}</p>
+        </div>
+        <p class="page-number"><strong>{models.length}</strong>条更新记录</p>
       </div>
-      <p class="page-number"><strong>{models.length}</strong>条更新记录</p>
-    </div>
-    <div class="page-links">
-      <a href={link('/capabilities')}>对照能力与使用入口：模型功能图鉴 ↗</a>
-      <a href={link('/concepts')}>查阅概念指南 ↗</a>
-    </div>
-  </header>
+      <div class="page-links">
+        <a href={link('/capabilities#comparison-title')}>对照模型功能 →</a>
+      </div>
+    </header>
 
-  <div class="filter-bar" role="search" aria-label="筛选模型记录">
-    <label class="filter-field"><span>关键词</span><input type="search" id="q" placeholder="搜索模型名、厂商或说明…" autocomplete="off" /></label>
-    <label class="filter-field"><span>发布机构</span><select id="model-org"><option value="">全部机构（{orgs.length}）</option>{orgs.map((o) => <option value={o}>{o}</option>)}</select></label>
-    <button class="filter-reset" id="model-reset" type="button" hidden>清空筛选</button>
-  </div>
-  <div class="filter-status"><p id="model-count" role="status" aria-live="polite">共 {models.length} 条记录</p><p>按日期倒序 · 展开查看详情</p></div>
-  <noscript><p class="page-note">以下展示全部记录。启用 JavaScript 后可按关键词和机构筛选。</p></noscript>
+    <div class="filter-bar" role="search" aria-label="筛选模型记录" id="model-filters" hidden>
+      <label class="filter-field">
+        <span>关键词</span>
+        <input type="search" id="q" placeholder="搜索模型名、机构或说明" autocomplete="off" />
+      </label>
+      <label class="filter-field">
+        <span>发布机构</span>
+        <select id="model-org">
+          <option value="">全部机构（{orgs.length}）</option>
+          {orgs.map((org) => <option value={org}>{org}</option>)}
+        </select>
+      </label>
+      <label class="filter-field">
+        <span>发布月份</span>
+        <select id="model-month">
+          <option value="">全部月份</option>
+          {months.map((month) => <option value={month}>{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</option>)}
+        </select>
+      </label>
+      <button class="filter-reset" id="model-reset" type="button" hidden>清空筛选</button>
+    </div>
+    <div class="filter-status">
+      <p id="model-count" role="status" aria-live="polite"></p>
+      <p>按日期倒序 · 点击模型名查看来源</p>
+    </div>
 
-  <div id="list">
-    {
-      years.map((year) => (
-        <section data-year-group={year}>
-          <div class="timeline-year"><h2 data-year-head={year}>{year}</h2><span data-year-count>{byYear.get(year)!.length} 条记录</span></div>
-          <ul class="timeline">
-            {byYear.get(year)!.map((m) => (
+    {[...byYear].map(([year, entries]) => (
+      <section data-year-group={year} aria-labelledby={`year-${year}`}>
+        <div class="release-year">
+          <h2 id={`year-${year}`}>{year} 年</h2>
+          <span data-year-count>{entries.length} 条记录</span>
+        </div>
+        <ol class="release-list">
+          {entries.map((model) => {
+            const d = model.data;
+            const issueLink = d.issue && issueLinks.get(d.issue);
+            return (
               <li
-                class="tl-item"
-                id={m.data.id}
+                class="release-item"
+                id={d.id}
                 data-model-row
-                data-org={m.data.org}
-                data-search={[m.data.name, m.data.org, m.data.note, ...m.data.tags]
-                  .join(' ')
-                  .normalize('NFKC').toLowerCase()}
-                data-recent={daysAgo(m.data.date) <= 30 ? 'true' : 'false'}
+                data-org={d.org}
+                data-month={d.date.slice(0, 7)}
+                data-search={[d.id, d.name, d.org, d.note, ...d.tags].join(' ').normalize('NFKC').toLowerCase()}
               >
-                <div class="tl-date">
-                  <time datetime={m.data.date}>{m.data.date}</time>
-                </div>
-                <div class="tl-body">
-                  <h3>
-                    <a href={m.data.url} rel="noopener noreferrer" target="_blank">
-                      {m.data.name}
-                    </a>
-                    <span class="tl-org">{m.data.org}</span>
-                  </h3>
-                  <p>{m.data.note}</p>
-                  <div class="tag-row">
-                    {m.data.tags.map((t) => (
-                      <span class="tag">{t}</span>
-                    ))}
-                    {m.data.issue && (
-                      <a class="tag" href={link(`/issues`)} title={`第 ${m.data.issue} 期写过`}>
-                        第 {m.data.issue} 期
+                <time datetime={d.date}>{d.date}</time>
+                <div class="release-body">
+                  <div class="release-heading">
+                    <h3>
+                      <a href={d.url} rel="noopener noreferrer" target="_blank" title="查看原始来源（新窗口打开）">
+                        {d.name}<span aria-hidden="true">↗</span>
                       </a>
-                    )}
+                    </h3>
+                    <span class="release-org">{d.org}</span>
                   </div>
-
-                  <ModelDetail model={m} prev={m.data.prev ? (byId.get(m.data.prev) ?? null) : null} />
+                  <p class="release-note">{d.note}</p>
+                  <div class="tag-row">
+                    {d.tags.map((tag) => <span class="tag">{tag}</span>)}
+                    {issueLink && <a class="release-issue" href={issueLink}>第 {d.issue} 期 →</a>}
+                  </div>
+                  <ModelDetail model={model} prev={d.prev ? byId.get(d.prev) : null} />
                 </div>
               </li>
-            ))}
-          </ul>
-        </section>
-      ))
-    }
-  </div>
+            );
+          })}
+        </ol>
+      </section>
+    ))}
 
-  <p class="empty-note" id="empty" hidden>没有匹配的模型。</p>
-  <p class="page-note">日期对应本站收录的发布或开放事件。规格与使用条件以链接中的官方说明为准。发现遗漏或错误，欢迎<a href={link('/about#纠错与共建')}>反馈与共建</a>。</p>
+    <p class="empty-note" id="empty" hidden>没有匹配的模型，请更换关键词或清空筛选。</p>
+    <p class="page-note">
+      日期对应模型发布或开放使用的时间，规格与使用条件请以官方说明为准。
+      <a href={link('/about#纠错与共建')}>反馈遗漏或错误</a>
+    </p>
   </div>
 </BaseLayout>
 
 <script>
-  const q = document.getElementById('q') as HTMLInputElement | null;
-  const org = document.getElementById('model-org') as HTMLSelectElement;
-  const rows = [...document.querySelectorAll<HTMLElement>('[data-model-row]')];
-  const groups = [...document.querySelectorAll<HTMLElement>('[data-year-group]')];
-  const empty = document.getElementById('empty');
+  const filters = document.getElementById('model-filters')!;
+  const q = filters.querySelector<HTMLInputElement>('#q')!;
+  const org = filters.querySelector<HTMLSelectElement>('#model-org')!;
+  const month = filters.querySelector<HTMLSelectElement>('#model-month')!;
+  const reset = filters.querySelector<HTMLButtonElement>('#model-reset')!;
+  const empty = document.getElementById('empty')!;
   const count = document.getElementById('model-count')!;
-  const reset = document.getElementById('model-reset')!;
+  const groups = [...document.querySelectorAll<HTMLElement>('[data-year-group]')].map((section) => ({
+    section,
+    count: section.querySelector<HTMLElement>('[data-year-count]')!,
+    rows: [...section.querySelectorAll<HTMLElement>('[data-model-row]')],
+  }));
+  const total = groups.reduce((sum, { rows }) => sum + rows.length, 0);
 
   function apply() {
-    const terms = (q?.value ?? '').normalize('NFKC').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = q.value.normalize('NFKC').trim().toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
-
-    for (const row of rows) {
-      const okOrg = !org.value || row.dataset.org === org.value;
-      const okTerm = terms.every((term) => (row.dataset.search ?? '').includes(term));
-      const visible = okOrg && okTerm;
-
-      row.hidden = !visible;
-      if (visible) shown++;
-    }
-
-    // 一整年都被过滤掉时，把年份标题也藏起来
     for (const group of groups) {
-      const visible = [...group.querySelectorAll<HTMLElement>('[data-model-row]')].filter(
-        (r) => !r.hidden,
-      );
-      group.hidden = visible.length === 0;
-      group.querySelector('[data-year-count]')!.textContent = `${visible.length} 条记录`;
+      let visible = 0;
+      for (const row of group.rows) {
+        row.hidden = (!!org.value && row.dataset.org !== org.value)
+          || (!!month.value && row.dataset.month !== month.value)
+          || !terms.every((term) => row.dataset.search!.includes(term));
+        if (!row.hidden) visible++;
+      }
+      group.section.hidden = visible === 0;
+      group.count.textContent = `${visible} 条记录`;
+      shown += visible;
     }
-
-    if (empty) empty.hidden = shown > 0;
-    count.textContent = terms.length || org.value ? `找到 ${shown} 条记录 / 共 ${rows.length} 条` : `共 ${rows.length} 条记录`;
-    reset.hidden = !q?.value && !org.value;
+    reset.hidden = !q.value && !org.value && !month.value;
+    empty.hidden = shown !== 0;
+    count.textContent = reset.hidden ? '' : `找到 ${shown} 条记录 / 共 ${total} 条`;
   }
 
-  q?.addEventListener('input', apply);
-
-  org.addEventListener('change', apply);
-  reset.addEventListener('click', () => {
-    if (q) q.value = '';
-    org.value = '';
+  function resetFilters() {
+    q.value = org.value = month.value = '';
     apply();
-    q?.focus();
+  }
+
+  function modelTarget() {
+    if (!location.hash) return null;
+    const target = document.getElementById(location.hash.slice(1));
+    return target?.matches('[data-model-row]') ? target : null;
+  }
+
+  function onFilter() {
+    apply();
+    // 被隐藏的旧锚点不再表示当前视图。移除它后，再次选择同一型号也会触发 hashchange。
+    if (modelTarget()?.hidden) history.replaceState(history.state, '', location.pathname + location.search);
+  }
+
+  function revealModel() {
+    const target = modelTarget();
+    if (!target) return;
+    if (target.hidden) resetFilters();
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+
+  q.addEventListener('input', onFilter);
+  org.addEventListener('change', onFilter);
+  month.addEventListener('change', onFilter);
+  reset.addEventListener('click', () => {
+    resetFilters();
+    q.focus();
   });
+  filters.hidden = false;
   apply();
+  window.addEventListener('hashchange', revealModel);
+  revealModel();
 </script>

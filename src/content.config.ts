@@ -21,12 +21,14 @@ const issues = defineCollection({
     summary: z.string(),
     /** 首页主稿的简短导语，未填写时使用 summary */
     homeSummary: z.string().optional(),
+    homeCover: z.string().regex(/^[a-z0-9-]+$/).optional(),
     /** 仅跟随本期展示的首页短讯，避免换期后沿用旧内容 */
     homeBriefs: z.array(z.object({
       title: z.string(),
       summary: z.string(),
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       category: z.string(),
+      art: z.string().regex(/^[a-z0-9-]+$/).optional(),
       url: z.url(),
     })).max(3).default([]),
     /** 首页精选型号的 models collection id */

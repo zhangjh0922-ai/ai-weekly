@@ -3,6 +3,7 @@ import type { GetStaticPaths } from 'astro';
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { link, formatDate, isoDate } from '../../lib/utils';
+import '../../styles/reading.css';
 
 export const getStaticPaths = (async () => {
   const issues = await getCollection('issues', ({ data }) => import.meta.env.DEV || !data.draft);
@@ -22,120 +23,147 @@ const { entry, prev, next } = Astro.props;
 const d = entry.data;
 const { Content, headings } = await render(entry);
 
-// 只把 h2 放进目录，h3 太碎
-const toc = headings.filter((h: { depth: number }) => h.depth === 2);
-
 const relatedModels = (await getCollection('models'))
   .filter((m) => m.data.issue === d.issue)
   .sort((a, b) => b.data.date.localeCompare(a.data.date));
+
+const toc = headings.filter((h) => h.depth === 2);
+const hasIndex = toc.length > 1 || d.highlights.length > 0;
 ---
 
-<BaseLayout title={`第 ${d.issue} 期 · ${d.title}`} description={d.summary} wide edition={{ issue: d.issue, date: d.date }}>
-  <div class="editorial-page">
-  <article class="reading-page">
-    <header class="page-header">
-      <a class="page-back" href={link('/issues')}>← 全部往期</a>
-      <p class="page-kicker">THE WEEKLY / 第 {String(d.issue).padStart(2, '0')} 期{d.draft && ' · 草稿'}</p>
-      <h1>{d.title}</h1>
-      <p class="lede">{d.summary}</p>
-      <div class="article-meta">
+<BaseLayout title={`第 ${d.issue} 期 · ${d.title}`} description={d.summary} wide>
+  <article class:list={['reader', { 'reader--indexed': hasIndex }]} id="reader-top">
+    <header class="reader-head">
+      <div class="reader-trail">
+        <a href={link('/issues')}><span aria-hidden="true">←</span> 全部往期</a>
+        <strong>第 {String(d.issue).padStart(2, '0')} 期{d.draft && ' · 草稿'}</strong>
         <time datetime={isoDate(d.date)}>{formatDate(d.date)}</time>
-        <span>覆盖 {d.range}</span>
-        {d.editors.length > 0 && <span>编辑 / {d.editors.join('、')}</span>}
+      </div>
+      <h1>{d.title}</h1>
+      <p class="reader-lead">{d.summary}</p>
+      <div class="reader-meta">
+        {d.editors.length > 0 && <span>编辑　{d.editors.join('、')}</span>}
+        <span>覆盖　{d.range}</span>
       </div>
     </header>
 
-      {
-        d.highlights.length > 0 && (
-          <section class="article-highlights" aria-label="本期要点">
-          <h2>本期要点</h2>
-          <ul>
-            {d.highlights.map((h) => (
-              <li>{h}</li>
-            ))}
-          </ul>
-          </section>
-        )
-      }
-
-      {
-        toc.length > 2 && (
-          <nav class="toc" aria-label="本期目录">
-            <p>本期目录</p>
-            <ol>
-              {toc.map((h: { slug: string; text: string }) => (
-                <li>
-                  <a href={`#${h.slug}`}>{h.text}</a>
-                </li>
-              ))}
-            </ol>
+    {hasIndex && (
+      <aside class="reader-rail">
+        {toc.length > 1 && (
+          <nav aria-label="本期目录">
+            <details class="reader-index">
+              <summary>本期目录</summary>
+              <ol>
+                {toc.map((h) => (
+                  <li><a href={`#${h.slug}`}>{h.text}</a></li>
+                ))}
+              </ol>
+            </details>
           </nav>
-        )
-      }
-    <div class="prose">
-      <Content />
-    </div>
+        )}
+        {d.highlights.length > 0 && (
+          <details class="reader-highlights">
+            <summary>本期要点</summary>
+            <ul>{d.highlights.map((h) => <li>{h}</li>)}</ul>
+          </details>
+        )}
+        <a class="reader-top-link" href="#reader-top">回到顶部 <span aria-hidden="true">↑</span></a>
+      </aside>
+    )}
 
-    {
-      relatedModels.length > 0 && (
-        <section class="related-publications">
-          <h2 class="section-title">本期涉及的模型发布</h2>
-          <ul class="timeline">
+    <div class="reader-body">
+      <div class="prose"><Content /></div>
+
+      {relatedModels.length > 0 && (
+        <details class="reader-models">
+          <summary><h2>本期涉及的模型发布 <span>{relatedModels.length} 条</span></h2></summary>
+          <ul>
             {relatedModels.map((m) => (
-              <li class="tl-item">
-                <div class="tl-date">
-                  <time datetime={m.data.date}>{m.data.date}</time>
-                </div>
-                <div class="tl-body">
+              <li>
+                <time datetime={m.data.date}>{m.data.date}</time>
+                <div>
                   <h3>
-                    <a href={m.data.url} rel="noopener noreferrer" target="_blank">
-                      {m.data.name}
-                    </a>
-                    <span class="tl-org">{m.data.org}</span>
+                    <a href={m.data.url} rel="noopener noreferrer" target="_blank">{m.data.name} <span aria-hidden="true">↗</span></a>
+                    <small>{m.data.org}</small>
                   </h3>
                   <p>{m.data.note}</p>
                 </div>
               </li>
             ))}
           </ul>
-        </section>
-      )
-    }
+        </details>
+      )}
 
-    {
-      d.tags.length > 0 && (
-        <div class="tag-row article-tags">
+      {d.tags.length > 0 && (
+        <div class="reader-tags">
           {d.tags.map((t) => (
-            <a class="tag" href={link(`/tags/${encodeURIComponent(t)}`)}>
-              {t}
-            </a>
+            <a href={link(`/tags/${encodeURIComponent(t)}`)}>{t}</a>
           ))}
         </div>
-      )
+      )}
+
+      {(prev || next) && (
+        <nav class="reader-pager" aria-label="阅读相邻周报">
+          {prev && (
+            <a href={link(`/issues/${prev.id}`)} rel="prev">
+              <span>← 上一期 · 第 {prev.data.issue} 期</span>
+              {prev.data.title}
+            </a>
+          )}
+          {next && (
+            <a href={link(`/issues/${next.id}`)} rel="next">
+              <span>第 {next.data.issue} 期 · 下一期 →</span>
+              {next.data.title}
+            </a>
+          )}
+        </nav>
+      )}
+      <a class="reader-top-link" href="#reader-top">回到顶部 <span aria-hidden="true">↑</span></a>
+    </div>
+  </article>
+</BaseLayout>
+
+<script>
+  const index = document.querySelector<HTMLDetailsElement>('.reader-index');
+  if (index) {
+    const narrow = matchMedia('(max-width: 60rem)');
+    const setLayout = () => { index.open = !narrow.matches; };
+    setLayout();
+    narrow.addEventListener('change', setLayout);
+    index.addEventListener('click', (event) => {
+      if (narrow.matches && event.target instanceof HTMLAnchorElement && !event.metaKey && !event.ctrlKey) {
+        index.open = false;
+      }
+    });
+
+    const rail = index.closest('aside')!;
+    const links = [...index.querySelectorAll('a')];
+    const headings = links.map((a) => document.getElementById(a.getAttribute('href')!.slice(1)));
+    let current = -1;
+
+    function markSection() {
+      if (narrow.matches || !index?.open) return;
+      const threshold = Math.max(120, innerHeight * 0.25);
+      let active = -1;
+      for (const [i, heading] of headings.entries()) {
+        if (heading && heading.getBoundingClientRect().top <= threshold) active = i;
+      }
+      if (scrollY + innerHeight >= document.documentElement.scrollHeight - 1) active = links.length - 1;
+      if (active === current) return;
+      links[current]?.removeAttribute('aria-current');
+      current = active;
+      const link = links[active];
+      if (!link) return;
+      link.setAttribute('aria-current', 'location');
+      const { top, bottom } = link.getBoundingClientRect();
+      const bounds = rail.getBoundingClientRect();
+      if (bottom > bounds.bottom) rail.scrollTop += bottom - bounds.bottom;
+      if (top < bounds.top) rail.scrollTop += top - bounds.top;
     }
 
-    <nav class="pager" aria-label="翻页">
-      {
-        prev ? (
-          <a href={link(`/issues/${prev.id}`)}>
-            <span>← 上一期</span>
-            第 {prev.data.issue} 期 · {prev.data.title}
-          </a>
-        ) : (
-          <span />
-        )
-      }
-      {
-        next ? (
-          <a href={link(`/issues/${next.id}`)} style="text-align:right">
-            <span>下一期 →</span>
-            第 {next.data.issue} 期 · {next.data.title}
-          </a>
-        ) : (
-          <span />
-        )
-      }
-    </nav>
-  </article>
-  </div>
-</BaseLayout>
+    markSection();
+    addEventListener('scroll', markSection, { passive: true });
+    addEventListener('resize', markSection);
+    index.addEventListener('toggle', markSection);
+  }
+</script>

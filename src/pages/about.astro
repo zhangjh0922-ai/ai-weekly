@@ -2,101 +2,60 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../consts';
 import { link } from '../lib/utils';
+
+const chapters = [
+  ['这是什么', '这份周报写什么'],
+  ['每条怎么写', '选题与来源'],
+  ['我们怎么对待不确定', '核查和实测'],
+  ['ai-在生产流程里的位置', 'AI 如何参与编辑'],
+  ['纠错与共建', '纠错与共建'],
+  ['授权', '内容授权'],
+];
 ---
 
-<BaseLayout title="关于" description="了解 AI 周报的内容方向、来源核查与更正方式。" wide>
+<BaseLayout title="关于" description="了解 AI 周报的学生团队、来源核查与更正方式。" wide>
   <div class="editorial-page">
-  <header class="page-header">
-    <p class="page-kicker">ABOUT THE PUBLICATION / 关于这份周报</p>
-    <h1>记录变化，也交代依据。</h1>
-    <p class="lede">我们是 {SITE.org} 的学生团队。从学习和日常使用出发，整理 AI 的新进展，解释它们可能带来的变化，并把来源、实测与尚未确认的部分写清楚。</p>
-    <div class="page-links"><a href={link('/issues')}>阅读往期 ↗</a><a href={link('/rss.xml')}>RSS 订阅 ↗</a><a href={`${SITE.repo}/issues`} target="_blank" rel="noopener noreferrer">反馈与共建 ↗</a></div>
-  </header>
-  <div class="about-layout">
-  <nav class="about-nav" aria-label="关于页目录">
-    <p>编辑说明</p>
-    <a href="#这是什么">01 / 这是什么</a>
-    <a href="#每条怎么写">02 / 每条怎么写</a>
-    <a href="#我们怎么对待不确定">03 / 如何对待不确定</a>
-    <a href="#ai-在生产流程里的位置">04 / AI 如何参与编辑</a>
-    <a href="#纠错与共建">05 / 纠错与共建</a>
-    <a href="#授权">06 / 内容授权</a>
-  </nav>
-  <div class="prose about-copy">
-    <section>
-    <h2 id="这是什么">这是什么</h2>
-    <p>
-      {SITE.title} 由 {SITE.org} 的学生团队维护，每周整理值得关注的模型发布、产品更新、研究与行业动态。
-    </p>
-    <p>
-      我们从日常学习和使用出发，整理新闻，也记录自己的观察：这些更新带来了什么变化，
-      可能用在哪些场景，还有哪些限制。内容面向对 AI 感兴趣的读者，也会结合学习和项目中的具体问题展开。
-    </p>
-
-    </section>
-    <section><h2 id="每条怎么写">每条怎么写</h2>
-    <p>重要条目根据内容说明以下信息：</p>
-    <ol>
-      <li><strong>发生了什么</strong>：概述事件，附来源链接，区分官方公告与第三方报道。</li>
-      <li><strong>为什么重要</strong>：说明相对之前的变化，以及值得关注的原因。</li>
-      <li><strong>核查状态</strong>：说明查阅了哪些资料，还有哪些信息未确认。</li>
-      <li><strong>实测状态</strong>：实际使用过的条目记录任务、条件与结果；未上手的明确标注「未实测」。</li>
-      <li><strong>使用观察</strong>：结合学习、工作或日常场景，说明可能的用途；未经测试的设想会明确标注。</li>
-      <li><strong>限制与待核实信息</strong>：列出已知限制、失败情况和仍待确认的问题。</li>
-    </ol>
-
-    </section>
-    <section><h2 id="我们怎么对待不确定">我们怎么对待不确定</h2>
-    <ul>
-      <li>
-        <strong>标注时间和版本。</strong> 使用体验会随模型和产品更新而变化，实测时记录模型、版本、日期和工具环境。
-        结论以当时的测试条件为限。
-      </li>
-      <li>
-        <strong>区分体验和对比测试。</strong> 个人体验会说明具体场景。对比测试使用相同任务与提示词，
-        记录各自的模型、工具和测试条件，并保留原始输出。事实是否正确、功能是否完成可以核验；
-        解释方式、设计风格等主观差异以作品展示和文字观察为主，不预设统一的好坏分数。
-      </li>
-      <li>
-        <strong>分开标注核查与实测。</strong> 查阅公告、核对引用属于来源核查。只有实际使用模型或工具，才记录为实测。
-        整期均未实测时，在正文开头统一说明。
-      </li>
-      <li>
-        <strong>保留更正记录。</strong> 发现事实错误时，在原文注明更正内容和日期。
-      </li>
-    </ul>
-
-    </section>
-    <section><h2 id="ai-在生产流程里的位置">AI 如何参与编辑</h2>
-    <p>
-      我们使用 AI 辅助筛选、分类和整理资料，生成待编辑的草稿。编辑负责核对来源、选择内容，
-      并根据资料和实际使用情况补充观察。
-    </p>
-    <p>
-      实测记录以实际操作为依据，不由 AI 编造。写作规范、采集脚本和提示词在
-      <a href={SITE.repo} rel="noopener noreferrer" target="_blank">项目仓库</a>公开。
-    </p>
-
-    </section>
-    <section><h2 id="纠错与共建">纠错与共建</h2>
-    <p>
-      发现事实错误、失效链接，或有想补充的内容，欢迎到
-      <a href={`${SITE.repo}/issues`} rel="noopener noreferrer" target="_blank">GitHub 留言</a>。
-      参与编辑的方式见<a href={`${SITE.repo}#内容规范`} rel="noopener noreferrer" target="_blank">仓库说明</a>。
-    </p>
-    <p>
-      也可以订阅 <a href={link('/rss.xml')}>RSS</a>，或直接看
-      <a href={link('/models')}>模型时间线</a>。
-    </p>
-
-    </section>
-    <section><h2 id="授权">授权</h2>
-    <p>
-      文章内容以 <a href="https://creativecommons.org/licenses/by/4.0/deed.zh" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>
-      发布，站点与脚本代码以 MIT 发布。转载请注明来源并链接回原文。
-    </p>
-    </section>
-  </div>
-  </div>
+    <header class="about-head">
+      <div>
+        <h1>关于 {SITE.org}</h1>
+        <p>我们是一群在学习和项目中使用 AI 的学生。每次看到新模型或新功能发布，我们最想知道的是，它能帮我们把手头哪件事做得更好？</p>
+        <div class="page-links"><a href={link('/issues')}>阅读往期 →</a><a href={SITE.repo + '/issues'} target="_blank" rel="noopener noreferrer">给我们留言 ↗</a></div>
+      </div>
+      <img src={link('/art/horizon-small.webp')} width="800" height="533" alt="" />
+    </header>
+    <div class="about-layout">
+      <nav class="about-nav" aria-label="关于页目录">
+        {chapters.map(([id, title]) => <a href={'#'+id}>{title}</a>)}
+      </nav>
+      <div class="prose about-copy">
+        <section>
+          <h2 id={chapters[0][0]}>{chapters[0][1]}</h2>
+          <p>我们跟进模型发布、产品更新和研究进展。比如，看到一款工具宣布支持编辑文档，我们会关心哪些格式能改、哪些账号能用，以及改完后原来的排版还在不在。</p>
+          <p>想追踪同一个模型的变化，可以翻<a href={link('/models')}>模型时间线</a>。想挑一个工具来完成任务，可以看<a href={link('/capabilities')}>模型功能图鉴</a>。遇到陌生术语，去<a href={link('/concepts')}>概念指南</a>找例子。</p>
+        </section>
+        <section>
+          <h2 id={chapters[1][0]}>{chapters[1][1]}</h2>
+          <p>每条重要消息都会说明变化发生在哪里、为什么值得关注，并附上来源。我们会区分官方公告和第三方报道，把已经确认的事实、编辑的使用观察和仍需核实的细节分开写。</p>
+        </section>
+        <section>
+          <h2 id={chapters[2][0]}>{chapters[2][1]}</h2>
+          <p><strong>核查</strong>指查阅公告、核对引用。<strong>实测</strong>指亲手用模型或工具完成任务。没有上手的内容会标为「未实测」。整期都没有实测时，我们在开头统一说明。</p>
+          <p>实测会记录日期、型号、工具环境、任务和结果，也会写下限制和失败的地方。结论只适用于当时的条件。</p>
+          <p>做对比时，各模型使用相同的任务和提示词，并保留原始输出。事实是否准确、功能能否完成，可以逐项核验。讲解方式和设计风格这类主观差异，我们会展示作品、写下观察，留给读者判断。</p>
+        </section>
+        <section>
+          <h2 id={chapters[3][0]}>{chapters[3][1]}</h2>
+          <p>AI 协助筛选资料、分类、起草和制作插图。编辑负责选择内容、核对来源，并根据使用情况补充观察。录屏与实测记录来自实际操作。写作规范、采集脚本和提示词可在<a href={SITE.repo}>项目仓库</a>查阅。</p>
+        </section>
+        <section>
+          <h2 id={chapters[4][0]}>{chapters[4][1]}</h2>
+          <p>发现错误、失效链接，或有想补充的资料，欢迎在 <a href={SITE.repo + '/issues'}>GitHub 留言</a>。确认事实错误后，我们会在原文注明更正内容和日期。参与编辑的方式见<a href={SITE.repo + '#内容规范'}>仓库说明</a>。</p>
+        </section>
+        <section>
+          <h2 id={chapters[5][0]}>{chapters[5][1]}</h2>
+          <p>文章以 <a href="https://creativecommons.org/licenses/by/4.0/deed.zh">CC BY 4.0</a> 发布。转载请注明来源并链接回原文。站点与脚本代码以 MIT 发布。</p>
+        </section>
+      </div>
+    </div>
   </div>
 </BaseLayout>

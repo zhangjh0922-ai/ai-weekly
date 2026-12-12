@@ -17,15 +17,17 @@ const allTags = [...new Set(issues.flatMap((i) => i.data.tags))].sort((a, b) =>
 <BaseLayout title="往期" description="AI 周报全部往期，可按标签和关键词筛选。" wide>
   <div class="editorial-page">
   <header class="page-header">
-    <p class="page-kicker">THE ARCHIVE / 周报归档</p>
-    <div class="page-heading-row"><div><h1>每周一页，连起来看。</h1><p class="lede">回到当时的新闻与观察，追踪模型、产品和研究怎样走到今天。</p></div><p class="page-number"><strong>{issues.length}</strong>期周报</p></div>
+    <div class="page-heading-row">
+      <div><h1>往期周报</h1><p class="lede">按期号和主题回看模型发布、产品更新与编辑观察。</p></div>
+      <p class="page-number"><strong>{issues.length}</strong> 期周报</p>
+    </div>
   </header>
-  <div class="filter-bar" role="search" aria-label="筛选往期周报">
-    <label class="filter-field"><span>关键词</span><input type="search" id="q" placeholder="搜索标题、摘要或要点…" autocomplete="off" /></label>
+  <div hidden class="filter-bar" role="search" aria-label="筛选往期周报">
+    <label class="filter-field"><span>关键词</span><input type="search" id="q" placeholder="搜索期号、标题、摘要或要点…" autocomplete="off" /></label>
     <label class="filter-field"><span>主题</span><select id="issue-tag"><option value="">全部主题</option>{allTags.map((tag) => <option value={tag}>{tag}</option>)}</select></label>
     <button class="filter-reset" id="issue-reset" type="button" hidden>清空筛选</button>
   </div>
-  <div class="filter-status"><p id="issue-count" role="status" aria-live="polite">共 {issues.length} 期</p><p>最新一期在前</p></div>
+  <div class="filter-status"><p id="issue-count" role="status" aria-live="polite"></p><p>最新一期在前</p></div>
   <div id="list" class="archive-list">
     {issues.map((issue) => <IssueCard issue={issue} filterable />)}
   </div>
@@ -43,8 +45,10 @@ const allTags = [...new Set(issues.flatMap((i) => i.data.tags))].sort((a, b) =>
   const count = document.getElementById('issue-count')!;
   const reset = document.getElementById('issue-reset')!;
 
+  tag.closest<HTMLElement>('.filter-bar')!.hidden = false;
+
   function apply() {
-    const term = (q?.value ?? '').trim().toLowerCase();
+    const term = (q?.value ?? '').normalize('NFKC').trim().toLowerCase().replace(/^第\s*0*(\d+)\s*期$/, '第$1期');
     let shown = 0;
 
     for (const card of cards) {
@@ -60,7 +64,7 @@ const allTags = [...new Set(issues.flatMap((i) => i.data.tags))].sort((a, b) =>
     }
 
     if (empty) empty.hidden = shown > 0;
-    count.textContent = term || tag.value ? `找到 ${shown} 期 / 共 ${cards.length} 期` : `共 ${cards.length} 期`;
+    count.textContent = term || tag.value ? `找到 ${shown} 期 / 共 ${cards.length} 期` : '';
     reset.hidden = !q?.value && !tag.value;
   }
 

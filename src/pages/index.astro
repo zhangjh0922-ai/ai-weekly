@@ -4,7 +4,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import RecordingPlayer from '../components/RecordingPlayer.astro';
 import { SITE } from '../consts';
 import { link, isoDate } from '../lib/utils';
-import { capabilityGuides } from '../data/capability-guide';
+import Arrow from '../components/Arrow.astro';
+import { generalModels } from '../data/capability-general';
+import { capabilityGuides, statusLabels } from '../data/capability-guide';
 
 const isProd = import.meta.env.PROD;
 const issues = (await getCollection('issues', ({ data }) => !isProd || !data.draft)).sort(
@@ -13,9 +15,6 @@ const issues = (await getCollection('issues', ({ data }) => !isProd || !data.dra
 const latest = issues[0];
 const homeBriefs = latest?.data.homeBriefs ?? [];
 const latestHref = latest ? link(`/issues/${latest.id}`) : link('/issues');
-const range = latest?.data.range
-  .replace(/\b\d{4}-(\d{2})-(\d{2})\b/g, '$1.$2')
-  .replace(/\s*~\s*/g, ' — ');
 const briefs = latest
   ? (homeBriefs.length > 0
       ? homeBriefs.map((brief) => ({ ...brief, external: true }))
@@ -26,6 +25,7 @@ const briefs = latest
           category: '本期要点',
           url: latestHref,
           external: false,
+          art: undefined,
         })))
       .slice(0, 3)
   : [];
@@ -36,240 +36,210 @@ const models = (await getCollection('models')).sort((a, b) =>
 const featuredModels = (latest?.data.featuredModels ?? [])
   .map((id) => models.find((model) => model.data.id === id))
   .filter((model): model is (typeof models)[number] => Boolean(model))
-  .slice(0, 3);
+  .slice(0, 3)
+  .sort((a, b) => b.data.date.localeCompare(a.data.date));
 const homeModels = featuredModels.length > 0 ? featuredModels : models.slice(0, 3);
+const preview = generalModels.filter(m => ['gpt-6-1-terra', 'claude-opus-5-5', 'gemini-3-8-flash', 'kimi-k3-1-pro'].includes(m.id));
+const columns = [
+  {id: 'vision', label: '读图'}, {id: 'image', label: '生图'}, {id: 'computer', label: '电脑操作'}
+] as const;
+const cover = latest?.data.homeCover || 'horizon';
+const art = (name: string) => link('/art/' + name + '.webp');
+const date = latest && isoDate(latest.data.date);
 ---
 
-<BaseLayout wide editorial edition={latest?.data}>
-  <div class="cover">
-    <article class="cover-story">
-      {
-        latest ? (
-          <>
-            <p class="kicker">本期焦点 · {range}</p>
-            <h1><a href={latestHref}>{latest.data.title}</a></h1>
-            <p class="intro">{latest.data.homeSummary ?? latest.data.summary}</p>
-            <a class="read-link" href={latestHref}>
-              阅读第 {latest.data.issue} 期 <span aria-hidden="true">↗</span>
-            </a>
-            <p class="source-note">依据官方公告与更新日志整理 · 附原始来源</p>
-          </>
-        ) : (
-          <>
-            <p class="kicker">{SITE.org}</p>
-            <h1>{SITE.title}</h1>
-            <p class="intro">第一期周报正在准备中，欢迎稍后回来看看。</p>
-          </>
-        )
-      }
+<BaseLayout wide>
+  {latest ? (
+    <article class="cover">
+      <div class="headline">
+        <div class="dateline">
+          <span class="edition">第 {String(latest.data.issue).padStart(2, '0')} 期</span>
+          <time datetime={date}>{date.replaceAll('-', '.')}</time>
+        </div>
+        <h1><a href={latestHref}>{latest.data.title.split('，').map((line) => <span>{line}</span>)}</a></h1>
+        <p>{latest.data.homeSummary ?? latest.data.summary}</p>
+        <a class="read-link" href={latestHref}>阅读本期 <Arrow size={20} /></a>
+      </div>
+      <a class="cover-art" href={latestHref} aria-hidden="true" tabindex="-1">
+        <img alt="" src={art(cover)}
+          srcset={cover === 'horizon' ? art('horizon-small') + ' 800w, ' + art(cover) + ' 1440w' : undefined}
+          sizes="(max-width: 820px) 100vw, (max-width: 1264px) 50vw, 624px" width="1440" height="960" fetchpriority="high" />
+      </a>
     </article>
+  ) : (<h1>{SITE.title}</h1>)}
 
-    <figure class="feature-video">
-      <div class="video-label">
-        <b><span class="live-dot" aria-hidden="true"></span>浏览器操作 · 实机样片</b>
-        <span>Codex / 网页工具</span>
-      </div>
-      <RecordingPlayer id="home-recording" />
-      <figcaption>
-        <h2><a href={link('/capabilities#recording')}>让 AI 自己查找一条模型更新</a></h2>
-        <p>搜索 Kimi，展开版本记录，找到使用条件。看看它实际怎样操作网页。</p>
-        <a href={link('/capabilities#recording')}>看操作记录与使用的工具 →</a>
-      </figcaption>
-    </figure>
-  </div>
-
-  {
-    briefs.length > 0 && (
-      <section aria-labelledby="brief-title">
-        <div class="section-head">
-          <h2 id="brief-title">近期变化</h2>
-          <a href={latestHref}>本期全部更新 ↗</a>
-        </div>
-        <div class="briefs">
-          {briefs.map((brief) => (
-            <article class="brief">
-              <div class="brief-meta">
-                <time datetime={brief.date}>{brief.date.slice(5).replace('-', ' / ')}</time>
-                <span class="category">{brief.category}</span>
-              </div>
-              <h3>
-                <a
-                  href={brief.url}
-                  target={brief.external ? '_blank' : undefined}
-                  rel={brief.external ? 'noopener noreferrer' : undefined}
-                >
-                  {brief.title}
-                </a>
-              </h3>
-              {brief.summary && <p>{brief.summary}</p>}
-            </article>
-          ))}
-        </div>
-      </section>
-    )
-  }
-
-  <section class="atlas-entry" aria-labelledby="atlas-title">
-    <div><p class="kicker">模型功能图鉴</p><h2 id="atlas-title">同一个任务，哪些模型能做？</h2><p>对照功能，也看具体入口和条件。</p><a href={link('/capabilities')}>打开模型功能对照表 ↗</a></div>
-    <nav aria-label="按功能查看模型图鉴">{capabilityGuides.map((cap) => <a href={link(`/capabilities#${cap.id}`)}>{cap.label}<span aria-hidden="true">↗</span></a>)}</nav>
-  </section>
-
-  <div class="lower">
-    <section aria-labelledby="models-title">
+  {briefs.length > 0 && (
+    <section class="home-section" aria-labelledby="brief-title">
       <div class="section-head">
-        <h2 id="models-title">近期型号</h2>
-        <a href={link('/models')}>查看 {models.length} 条记录 ↗</a>
+        <h2 id="brief-title">本期速览</h2>
+        <a href={latestHref}>全部更新 <Arrow size={16} /></a>
       </div>
-      {
-        homeModels.length > 0 ? (
-          <ul class="model-list">
-            {homeModels.map((model) => (
-              <li>
-                <a href={link(`/models#${model.data.id}`)}>
-                  <strong>{model.data.name}</strong>
-                  <span>
-                    <time datetime={model.data.date}>{model.data.date.slice(5).replace('-', '.')}</time>
-                    {' · '}{model.data.org} <span aria-hidden="true">↗</span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p class="intro">模型记录正在整理中。</p>
-        )
-      }
+      <div class="briefs">
+        {briefs.map((brief) => (
+          <a class="brief" href={brief.url} target={brief.external ? '_blank' : undefined} rel={brief.external ? 'noopener noreferrer' : undefined}>
+            {brief.art && <div class="brief-art"><img alt="" width="810" height="540" src={art(brief.art)} loading="lazy" /></div>}
+            <div class="brief-meta">
+              <span>{brief.category}</span><time datetime={brief.date}>{brief.date.slice(5).replace('-', '.')}</time>
+              {brief.external && <Arrow diagonal size={15} />}
+            </div>
+            <h3>{brief.title}</h3>
+            {brief.summary && <p>{brief.summary}</p>}
+          </a>
+        ))}
+      </div>
     </section>
+  )}
 
-    <aside class="concept" aria-labelledby="concept-title">
-      <p class="concept-eyebrow">概念解读 / COMPUTER USE</p>
-      <h2 id="concept-title">会查资料，<br />就等于会操作电脑吗？</h2>
-      <p>获取信息、操作网页、跨应用完成任务，用到的工具和环境各有不同。</p>
-      <a href={link('/capabilities#computer')}>看区别，也看对应的模型入口 →</a>
-    </aside>
+  <div class="home-section desks">
+    <section aria-labelledby="timeline-title">
+      <div class="section-head">
+        <h2 id="timeline-title">模型时间线</h2>
+        <a href={link('/models')}>全部 {models.length} 条 <Arrow size={16} /></a>
+      </div>
+      <ul class="home-models">
+        {homeModels.map(({data}) => (
+          <li>
+            <a href={link('/models#' + data.id)}>
+              <time datetime={data.date}>{data.date.slice(5).replace('-', '.')}</time>
+              <div><strong>{data.name}</strong><span>{data.org}</span></div>
+              <Arrow diagonal size={17} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <section aria-labelledby="compare-title">
+      <div class="section-head">
+        <h2 id="compare-title">模型功能图鉴</h2>
+        <a href={link('/capabilities')}>对照 {capabilityGuides.length} 项功能 <Arrow size={16} /></a>
+      </div>
+      <table class="preview" aria-label="部分模型功能对照">
+        <thead>
+          <tr>
+            <th scope="col">模型</th>
+            {columns.map(col => <th scope="col"><a href={link('/capabilities#' + col.id)}>{col.label}</a></th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {preview.map(model => (
+            <tr>
+              <th scope="row"><a href={link('/models#' + model.id)}>{model.name}</a></th>
+              {columns.map(col => {
+                const entry = model.capabilities[col.id];
+                return <td>{entry ?
+                  <a data-state={entry.status} href={link('/capabilities#evidence-' + model.id + '-' + col.id)}>{statusLabels[entry.status]}</a>
+                  : <span aria-label="待核实">—</span>}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="table-note">点击表格查看使用条件。横线表示尚未核实。</p>
+    </section>
   </div>
+
+  <section class="home-section demonstration" aria-labelledby="record-title">
+    <div>
+      <span class="film-label"><i aria-hidden="true"></i>实机录屏 · 浏览器操作</span>
+      <h2 id="record-title">让 AI 自己查一条模型更新</h2>
+      <p>从搜索 Kimi 到展开版本记录，看看 Codex 怎样在网页上找到套餐和上下文限制。</p>
+      <a href={link('/capabilities#recording')}>查看完整操作记录 <Arrow /></a>
+    </div>
+    <RecordingPlayer id="home-recording" />
+  </section>
 </BaseLayout>
 
 <style>
-  .atlas-entry { display: grid; grid-template-columns: 1fr 1.4fr; gap: 50px; padding: 29px 0; border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); }
-  .atlas-entry .kicker { margin-bottom: 12px; }
-  .atlas-entry h2 { font-size: 24px; line-height: 1.5; font-weight: 600; margin: 0 0 9px; }
-  .atlas-entry p:not(.kicker) { margin: 0 0 17px; color: var(--text-muted); font-size: 13px; }
-  .atlas-entry > div > a { color: var(--editorial-green); font-size: 12px; }
-  .atlas-entry nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; }
-  .atlas-entry nav a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 14px; border-bottom: 1px solid var(--border); font-size: 12px; }
-  .atlas-entry nav span { color: var(--text-muted); font-size: 10px; }
-  @media (max-width: 700px) { .atlas-entry { grid-template-columns: 1fr; gap: 20px; } .atlas-entry h2 { font-size: 22px; } .atlas-entry nav a { padding: 12px 9px; font-size: 11px; } }
-  .cover {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: 45px;
-    align-items: start;
-    padding: 35px 0 31px;
-    border-bottom: 1px solid var(--text);
+  .cover { display: grid; align-items: center; grid-template-columns: 45fr 55fr; gap: 4.4%; padding-block: clamp(38px, 3.8vw, 58px) clamp(44px, 4vw, 64px); }
+  .headline { container-type: inline-size; }
+  .dateline, .brief-meta, .film-label { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--text-muted); }
+  time { font: 14px/1.4 var(--font-mono); letter-spacing: .01em; }
+  .edition { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; color: var(--accent); }
+  .edition::before, .film-label i { content: ''; display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--signal); }
+  .dateline time { border-left: 1px solid var(--border-strong); padding-left: 14px; line-height: 1; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(33px,3.8vw,49px); font-size: clamp(31px,9.45cqi,50px); line-height: 1.25; letter-spacing: -.043em; font-weight: 750; margin-block: 21px 18px; text-wrap: balance; }
+  h1 span { display: block; }
+  .headline p, .demonstration p { line-height: 1.86; max-width: 29em; font-size: clamp(15px,1.3vw,17px); color: var(--text-muted); text-wrap: pretty; }
+  .read-link { display: inline-flex; align-items: center; gap: 18px; background: var(--text); color: white; border-radius: 100px; padding: 0 23px; min-height: 48px; margin-top: 30px; font-size: 15px; font-weight: 600; transition: background .18s; }
+  .read-link:hover { background: var(--accent); }
+  .read-link :global(svg) { transition: transform .2s; }
+  .read-link:hover :global(svg) { transform: translateX(4px); }
+  .cover-art, .brief-art { overflow: hidden; border-radius: 15px; background: var(--bg-sunken); }
+  .cover-art { display: block; aspect-ratio: 1.62; }
+  .cover-art img, .brief-art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+  .cover-art:hover img, .brief:hover img { transform: scale(1.025); }
+  .home-section { border-top: 1px solid var(--border); padding-block: 32px 50px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; gap: 8px; }
+  .section-head h2 { line-height: 1.4; font-size: clamp(22px,2vw,27px); letter-spacing: -.035em; }
+  .section-head a, .demonstration a { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-muted); }
+  .section-head a:hover, .demonstration a:hover, .brief:hover h3, .home-models a:hover strong, .preview a:hover { color: var(--accent); }
+  .briefs { display: grid; grid-template-columns: repeat(3,1fr); gap: clamp(18px,2vw,28px); }
+  .brief-art { aspect-ratio: 1.73; border-radius: 11px; margin-bottom: 16px; }
+  .brief-meta { gap: 11px; color: var(--text-muted); font-size: 13px; }
+  .brief-meta span { font-weight: 600; color: var(--text); }
+  .brief-meta time { font-size: 13px; }
+  .brief-meta :global(svg) { margin-left: auto; }
+  .brief h3 { font-size: clamp(18px,1.5vw,21px); letter-spacing: -.025em; line-height: 1.48; margin: 7px 0; text-wrap: pretty; }
+  .brief p { color: var(--text-muted); font-size: 15px; line-height: 1.76; }
+  .desks, .demonstration { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 7%; }
+  .home-models { list-style: none; margin: 0; padding: 0; }
+  .home-models a { min-height: 84px; padding: 15px 0; display: flex; gap: 24px; align-items: center; border-bottom: 1px solid var(--border); }
+  .home-models :global(svg) { flex-shrink: 0; margin-left: auto; }
+  .home-models span, .home-models time, .home-models :global(svg) { color: var(--text-muted); font-size: 14px; }
+  .home-models strong, .home-models span { display: block; line-height: 1.55; overflow-wrap: anywhere; }
+  .preview { width: 100%; text-align: center; border-collapse: collapse; font-size: 14px; }
+  .preview td, .preview th { padding: 8px 3px; border-bottom: 1px solid var(--border); }
+  .preview th:first-child { text-align: left; }
+  .preview thead { color: var(--text-muted); }
+  .preview td a { font-size: 13px; padding: 4px 7px; border-radius: 5px; background: var(--bg-sunken); }
+  .preview [data-state='native'] { background: #e4efe6; color: #196451; }
+  .preview [data-state='tool'] { background: #e5ebf7; color: #325184; }
+  .preview [data-state='product'] { background: var(--accent-soft); color: var(--accent); }
+  .preview a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .table-note { font-size: 13px; color: var(--text-muted); margin-top: 12px; }
+  .demonstration { align-items: center; padding-top: 46px; padding-bottom: 0; }
+  .demonstration h2 { margin: 15px 0; font-size: clamp(24px,2.5vw,34px); line-height: 1.4; letter-spacing: -.045em; }
+  .demonstration a { margin-top: 18px; color: var(--text); font-weight: 600; }
+  .demonstration :global(.player-shell) { border-radius: 12px; }
+  .film-label { gap: 9px; }
+  @media (min-width: 821px) and (max-width: 1020px) {
+    .cover { gap: 3.5%; grid-template-columns: 46fr 54fr; }
+    .cover-art { aspect-ratio: 1.35; }
+    h1 { margin-block: 14px; }
+    .read-link { margin-top: 22px; }
   }
-  .cover-story, .feature-video, .brief, .lower > * { min-width: 0; }
-  .kicker {
-    display: flex; align-items: center; gap: 12px; margin: 0 0 22px;
-    color: var(--accent); font-size: 12px; letter-spacing: 1px;
-  }
-  .kicker::before { content: ''; flex: 0 0 6px; height: 6px; background: currentColor; }
-  .cover h1 {
-    max-width: 470px; margin: 0 0 19px; font-size: 39px; font-weight: 650;
-    line-height: 1.5; letter-spacing: -1.8px; text-wrap: balance; overflow-wrap: break-word;
-  }
-  .intro { max-width: 440px; margin: 0 0 26px; color: var(--text-muted); font-size: 15px; line-height: 1.9; }
-  .read-link {
-    display: inline-flex; align-items: center; gap: 32px; padding-bottom: 5px;
-    border-bottom: 1px solid var(--text); font-size: 14px; font-weight: 600;
-  }
-  .read-link span { font-size: 20px; line-height: 1; }
-  .source-note { margin: 26px 0 0; color: var(--text-muted); font-size: 11px; }
-  .feature-video { margin: 0; }
-  .video-label {
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-    gap: 8px; margin-bottom: 11px; color: var(--text-muted); font-size: 12px; line-height: 1.3;
-  }
-  .video-label b { color: var(--text); font-weight: 600; }
-  .live-dot {
-    display: inline-block; width: 6px; height: 6px; margin-right: 8px;
-    border-radius: 50%; background: var(--editorial-green);
-  }
-  .feature-video h2 {
-    margin: 14px 0 5px; font-size: 21px; font-weight: 600; line-height: 1.45;
-    letter-spacing: -0.5px; text-wrap: balance;
-  }
-  .feature-video figcaption p { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.8; }
-  .feature-video figcaption > a {
-    display: inline-block; margin-top: 9px; color: var(--editorial-green); font-size: 12px; font-weight: 600;
-  }
-  .section-head {
-    display: flex; align-items: baseline; justify-content: space-between;
-    flex-wrap: wrap; gap: 8px 20px; margin: 25px 0 18px;
-  }
-  .section-head h2 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: 1.4px; }
-  .section-head a { color: var(--text-muted); font-size: 12px; }
-  .briefs {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px;
-    padding-bottom: 29px; border-bottom: 1px solid var(--border);
-  }
-  .brief + .brief { padding-left: 30px; border-left: 1px solid var(--border); }
-  .brief-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-  .brief time { color: var(--text-muted); font-size: 12px; line-height: 1.4; }
-  .category { color: var(--editorial-green); font-size: 10px; letter-spacing: 1px; }
-  .brief h3 {
-    margin: 9px 0 8px; font-size: 19px; font-weight: 600; line-height: 1.55;
-    letter-spacing: -0.3px; text-wrap: balance; overflow-wrap: break-word;
-  }
-  .brief p { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.8; }
-  .lower {
-    display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: 55px; padding: 7px 0 35px;
-  }
-  .model-list { list-style: none; margin: 0; padding: 0; }
-  .model-list li { border-top: 1px solid var(--border); }
-  .model-list a { display: flex; align-items: baseline; justify-content: space-between; gap: 5px 20px; padding: 13px 0; }
-  .model-list strong { min-width: 0; font-size: 14px; font-weight: 550; overflow-wrap: anywhere; }
-  .model-list a > span { flex-shrink: 0; color: var(--text-muted); font-size: 12px; }
-  .concept { margin-top: 25px; padding-left: 30px; border-left: 1px solid var(--border); }
-  .concept .concept-eyebrow { margin: 0 0 14px; color: var(--editorial-green); font-size: 11px; letter-spacing: 1.5px; }
-  .concept h2 { margin: 0 0 11px; font-size: 23px; font-weight: 600; line-height: 1.5; letter-spacing: -0.7px; }
-  .concept p { margin: 0 0 15px; color: var(--text-muted); font-size: 13px; }
-  .concept a { color: var(--editorial-green); font-size: 13px; font-weight: 600; }
-  a:hover { color: var(--accent); }
-
-  @media (min-width: 1400px) {
-    .cover { gap: 64px; padding-top: 42px; padding-bottom: 35px; }
-    .cover h1 { font-size: 43px; }
-  }
-  @media (max-width: 950px) {
-    .cover { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 27px; }
-    .cover h1 { font-size: 31px; letter-spacing: -1.2px; }
-    .intro { margin-bottom: 18px; font-size: 14px; }
-    .kicker { margin-bottom: 17px; }
-    .source-note { margin-top: 18px; }
-    .feature-video h2 { font-size: 18px; }
+  @media (max-width: 820px) {
+    .cover { grid-template-columns: 1fr; gap: 24px; padding-block: 28px 32px; }
+    .cover-art { grid-row: 1; aspect-ratio: 1.95; }
+    .headline { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+    h1, .headline p { grid-column: 1 / -1; }
+    h1 { margin: 12px 0; font-size: clamp(26px,9.1cqi,42px); }
+    .headline p { max-width: none; }
+    .read-link { grid-area: 1/2; margin: 0; font-size: 14px; min-height: 38px; gap: 6px; padding: 0 15px; }
     .brief h3 { font-size: 17px; }
-    .briefs { gap: 20px; }
-    .brief + .brief { padding-left: 20px; }
-    .lower { gap: 30px; }
-    .model-list a { flex-wrap: wrap; }
+    .brief-art { aspect-ratio: 1.5; }
+    .desks, .demonstration { grid-template-columns: 1fr; gap: 32px; }
   }
-  @media (max-width: 700px) {
-    .cover { display: block; padding: 24px 0; }
-    .cover h1 { max-width: 100%; margin-bottom: 13px; font-size: 27px; line-height: 1.6; letter-spacing: -1px; }
-    .intro { max-width: none; margin-bottom: 17px; }
-    .kicker { margin-bottom: 15px; font-size: 11px; }
-    .read-link { font-size: 13px; }
-    .source-note { display: none; }
-    .feature-video { margin-top: 30px; }
-    .feature-video h2 { margin-top: 13px; font-size: 20px; }
+  @media (max-width: 640px) {
+    .home-section { padding-block: 25px 32px; }
+    .home-section:last-child { padding-bottom: 0; }
+    .cover { padding-top: 20px; gap: 18px; }
+    .cover-art { aspect-ratio: 1.7; border-radius: 11px; }
+    .section-head { margin-bottom: 16px; }
+    .section-head a { font-size: 13px; }
+    .dateline { gap: 9px; }
+    .dateline time { padding-left: 9px; font-size: 12px; }
+    .edition { font-size: 13px; gap: 6px; }
     .briefs { grid-template-columns: 1fr; gap: 20px; }
-    .brief + .brief { padding: 19px 0 0; border-top: 1px solid var(--border); border-left: 0; }
-    .brief h3 { margin: 6px 0; font-size: 19px; }
-    .section-head { margin-top: 23px; margin-bottom: 16px; }
-    .lower { grid-template-columns: 1fr; gap: 4px; padding-bottom: 28px; }
-    .concept { margin-top: 13px; padding: 22px 0 0; border-top: 1px solid var(--border); border-left: 0; }
-    .concept .concept-eyebrow { margin-bottom: 12px; }
+    .brief:has(.brief-art) { display: grid; grid-template-columns: 1fr 31%; column-gap: 15px; }
+    .brief + .brief { padding-top: 20px; border-top: 1px solid var(--border); }
+    .brief-art { grid-area: 1/2/3/3; aspect-ratio: 1.2; align-self: start; margin: 0; }
+    .brief h3 { grid-column: 1; }
+    .brief p { grid-column: 1/-1; font-size: 14px; margin-top: 5px; }
+    .brief-meta :global(svg) { margin: 0; }
+    .preview { font-size: 13px; }
+    .preview td a { padding: 4px; font-size: 12px; white-space: nowrap; }
+    .home-models a { gap: 16px; }
   }
 </style>

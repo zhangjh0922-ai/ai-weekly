@@ -1,0 +1,325 @@
+---
+import { link } from '../lib/utils';
+import type { SearchEntry } from '../pages/search-index.json';
+
+const shortcuts: SearchEntry[] = [
+  { kind: '周报', title: '往期周报', detail: '按期号和主题回看更新', href: link('/issues') },
+  { kind: '模型', title: '模型时间线', detail: '查找发布日期、规格与来源', href: link('/models') },
+  { kind: '概念', title: '概念指南', detail: '查术语、缩写和使用示例', href: link('/concepts') },
+  { kind: '功能', title: '模型功能图鉴', detail: '对照各模型的能力与使用入口', href: link('/capabilities') },
+];
+---
+
+<button type="button" class="site-search-trigger" aria-label="站内搜索" title="站内搜索 (/)"
+  aria-haspopup="dialog" aria-controls="site-search" aria-keyshortcuts="Control+k Meta+k /" hidden>
+  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+    <circle cx="10.5" cy="10.5" r="7.25" /><path d="m16 16 5 5" />
+  </svg>
+</button>
+
+<dialog id="site-search" aria-label="站内搜索" data-index={link('/search-index.json')} data-shortcuts={JSON.stringify(shortcuts)}>
+  <div class="search-field">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="7.25" /><path d="m16 16 5 5" />
+    </svg>
+    <input type="search" aria-label="搜索模型、概念、周报和功能" placeholder="搜索模型、概念、周报和功能"
+      role="combobox" aria-controls="search-results" aria-autocomplete="list" aria-expanded="false"
+      autocomplete="off" spellcheck="false" enterkeyhint="go" autofocus />
+    <button type="button" class="search-close" aria-label="关闭搜索">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M6 18 18 6" />
+      </svg>
+    </button>
+  </div>
+  <div class="search-summary">
+    <span role="status" aria-live="polite"></span>
+    <button type="button" class="search-retry" hidden>重试</button>
+  </div>
+  <div id="search-results" role="listbox" aria-label="搜索结果"></div>
+  <template>
+    <a class="search-row" role="option" tabindex="-1" aria-selected="false">
+      <span class="search-kind"></span>
+      <span class="search-copy"><strong></strong><span></span></span>
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 10h13m-6-6 6 6-6 6" />
+      </svg>
+    </a>
+  </template>
+  <div class="search-keys" aria-hidden="true">
+    <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+    <span><kbd>Enter</kbd> 打开</span>
+    <span><kbd>Esc</kbd> 关闭</span>
+    <span><kbd class="search-modifier">Ctrl K</kbd> 或 <kbd>/</kbd> 搜索</span>
+  </div>
+</dialog>
+
+<script>
+  import type { SearchEntry } from '../pages/search-index.json';
+
+  // 统一全角字符、大小写及型号中常见的连字符和分隔符。
+  const normalize = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+  function prepare(entry: SearchEntry) {
+    return {
+      entry,
+      title: normalize(entry.title),
+      aliases: (entry.aliases ?? []).map(normalize),
+      detail: normalize(entry.detail),
+      keywords: normalize(entry.keywords ?? ''),
+    };
+  }
+
+  // 允许名称中跳过少量字符，如用 kimi31 找到 Kimi K3.1。
+  function fuzzy(name: string, term: string) {
+    if (term.length < 4 || term.length > name.length) return false;
+    const start = name.indexOf(term[0]);
+    if (start === -1) return false;
+    let pos = start;
+    for (const char of term) {
+      const next = name.indexOf(char, pos);
+      if (next === -1) return false;
+      pos = next + 1;
+    }
+    return pos - start <= term.length + 3;
+  }
+
+  function score(item: ReturnType<typeof prepare>, terms: string[]) {
+    const query = terms.join('');
+    if (item.title === query) return 100;
+    if (item.aliases.includes(query)) return 95;
+    if (item.title.startsWith(query)) return 85;
+    let total = 0;
+    for (const term of terms) {
+      if (item.title.startsWith(term)) total += 80;
+      else if (item.title.includes(term)) total += 70;
+      else if (item.aliases.some((name) => name.includes(term))) total += 60;
+      else if (item.detail.includes(term)) total += 45;
+      else if (item.keywords.includes(term) || item.entry.kind === term) total += 20;
+      else if (fuzzy(item.title, term) || item.aliases.some((name) => fuzzy(name, term))) total += 10;
+      else return 0;
+    }
+    return total / terms.length;
+  }
+
+  const trigger = document.querySelector<HTMLButtonElement>('.site-search-trigger')!;
+  const dialog = document.querySelector<HTMLDialogElement>('#site-search')!;
+  const input = dialog.querySelector('input')!;
+  const status = dialog.querySelector<HTMLElement>('[role=status]')!;
+  const retry = dialog.querySelector<HTMLButtonElement>('.search-retry')!;
+  const list = dialog.querySelector<HTMLElement>('#search-results')!;
+  const template = dialog.querySelector('template')!.content.firstElementChild!;
+  const shortcuts: SearchEntry[] = JSON.parse(dialog.dataset.shortcuts!);
+  let index: ReturnType<typeof prepare>[] | undefined;
+  let loading = false;
+  let options: HTMLAnchorElement[] = [];
+  let selected = -1;
+
+  function select(next: number, scroll = false) {
+    options[selected]?.setAttribute('aria-selected', 'false');
+    selected = next;
+    const option = options[selected];
+    if (!option) {
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+    option.setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', option.id);
+    if (scroll) option.scrollIntoView({ block: 'nearest' });
+  }
+
+  function show(entries: SearchEntry[], message: string) {
+    status.textContent = message;
+    options = entries.map((entry, i) => {
+      const row = document.importNode(template, true) as HTMLAnchorElement;
+      row.id = `search-result-${i}`;
+      row.href = entry.href;
+      if (row.hash && row.pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, '')) {
+        row.href = row.hash;
+      }
+      row.querySelector('.search-kind')!.textContent = entry.kind;
+      row.querySelector('strong')!.textContent = entry.title;
+      row.querySelector('.search-copy span')!.textContent = entry.detail;
+      row.addEventListener('pointermove', () => {
+        if (selected !== i) select(i);
+      });
+      return row;
+    });
+    list.replaceChildren(...options);
+    list.scrollTop = 0;
+    input.setAttribute('aria-expanded', String(options.length > 0));
+    select(options.length ? 0 : -1);
+  }
+
+  function update() {
+    const query = input.value.trim();
+    if (!retry.hidden) return show(shortcuts, '搜索加载失败，可直接浏览以下栏目');
+    if (!query) return show(shortcuts, '快捷访问');
+    if (!index) return show([], '正在搜索…');
+    const terms = query.split(/\s+/).map(normalize).filter(Boolean);
+    const hits = terms.length ? index
+      .map((item) => ({ entry: item.entry, score: score(item, terms) }))
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((item) => item.entry) : [];
+    show(hits, hits.length ? `找到 ${hits.length} 条结果` : '没有匹配的内容，试试更短的关键词。');
+  }
+
+  async function loadIndex() {
+    if (index || loading) return;
+    loading = true;
+    retry.hidden = true;
+    update();
+    try {
+      const response = await fetch(dialog.dataset.index!);
+      if (!response.ok) throw new Error(String(response.status));
+      const entries: SearchEntry[] = await response.json();
+      index = [...shortcuts, ...entries].map(prepare);
+    } catch {
+      retry.hidden = false;
+    } finally {
+      loading = false;
+      if (dialog.open && (!index || input.value.trim())) update();
+    }
+  }
+
+  function openSearch() {
+    input.value = '';
+    dialog.showModal();
+    input.focus();
+    if (index || loading) update();
+    else void loadIndex();
+  }
+
+  trigger.addEventListener('click', openSearch);
+  retry.addEventListener('click', () => {
+    input.focus();
+    void loadIndex();
+  });
+  dialog.querySelector('.search-close')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+  list.addEventListener('click', (event) => {
+    const link = event.target instanceof Element && event.target.closest('a');
+    if (!link) return;
+    dialog.close();
+    if (link.getAttribute('href')?.startsWith('#')) {
+      const target = document.getElementById(link.hash.slice(1));
+      if (target instanceof HTMLDetailsElement) target.open = true;
+    }
+  });
+  input.addEventListener('input', update);
+  input.addEventListener('keydown', (event) => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dialog.close();
+    } else if (options.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault();
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      select((selected + delta + options.length) % options.length, true);
+    } else if (event.key === 'Enter' && options[selected]) {
+      event.preventDefault();
+      options[selected].click();
+    }
+  });
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+    dialog.querySelector('.search-modifier')!.textContent = '⌘ K';
+  }
+  if (typeof dialog.showModal === 'function') {
+    trigger.hidden = false;
+    document.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey || event.repeat) return;
+      const shortcut = event.ctrlKey || event.metaKey;
+      if (shortcut ? event.key.toLowerCase() !== 'k' : event.key !== '/') return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role="textbox"]')) return;
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      openSearch();
+    });
+  }
+</script>
+
+<style>
+  .site-search-trigger, .search-close {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .site-search-trigger:not([hidden]), .search-close { display: grid; place-items: center; }
+  .site-search-trigger:hover, .search-close:hover { background: var(--bg-sunken); }
+  :global(html:has(#site-search[open])) { overflow: hidden; }
+  #site-search {
+    width: min(600px, 100% - 28px);
+    max-width: none;
+    max-height: 76dvh;
+    margin: 12dvh auto auto;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--text);
+    background: var(--bg-raised);
+    box-shadow: 0 18px 60px rgb(28 27 25 / 14%);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  #site-search[open] { display: flex; flex-direction: column; }
+  #site-search::backdrop { background: rgb(28 27 25 / 36%); }
+  .search-field, .search-summary, .search-keys { display: flex; align-items: center; gap: 12px; }
+  .search-field { padding: 10px 10px 10px 20px; border-bottom: 1px solid var(--border); }
+  .search-field > svg { color: var(--accent); flex: none; }
+  .search-field input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    color: var(--text);
+    background: transparent;
+    caret-color: var(--accent);
+    font: inherit;
+    font-size: 16px;
+  }
+  .search-field input::placeholder { color: var(--text-muted); }
+  .search-summary { justify-content: space-between; color: var(--text-muted); padding: 15px 20px 8px; }
+  .search-retry { font: inherit; color: var(--text); border: 0; background: none; cursor: pointer; text-decoration: underline; flex: none; }
+  #search-results { overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 8px; }
+  .search-row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 11px 12px;
+    border-radius: 9px;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .search-row[aria-selected="true"] { color: var(--text); background: var(--accent-soft); }
+  .search-row svg { flex: none; color: var(--accent); opacity: 0; }
+  .search-row[aria-selected="true"] svg { opacity: 1; }
+  .search-kind { flex: none; color: var(--text-muted); }
+  .search-copy { flex: 1; min-width: 0; }
+  .search-copy strong, .search-copy span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .search-copy strong { font-size: 15px; font-weight: 600; }
+  .search-copy span { color: var(--text-muted); margin-top: 2px; }
+  .search-keys { border-top: 1px solid var(--border); padding: 12px 20px; color: var(--text-muted); background: var(--bg); }
+  .search-keys span:last-child { margin-left: auto; }
+  .search-keys kbd { font: 12px var(--font-mono); padding: 2px 5px; border: 1px solid var(--border-strong); border-radius: 4px; }
+  .search-keys kbd + kbd { margin-left: 3px; }
+  @media (max-width: 540px), (max-height: 540px) {
+    #site-search { margin-top: 4dvh; max-height: 70dvh; }
+    .search-keys { display: none; }
+    .search-field { gap: 8px; padding: 8px 5px 8px 14px; }
+    .search-summary { padding-inline: 15px; }
+    .search-row { gap: 12px; padding-inline: 8px; }
+  }
+</style>

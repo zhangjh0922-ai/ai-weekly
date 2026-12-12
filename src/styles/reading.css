@@ -1,0 +1,241 @@
+/* 周报和概念文章共用的正文版式。 */
+.reader {
+  --reader-ink: color-mix(in srgb, var(--accent) 76%, var(--text));
+  --reader-line: 46.5rem;
+  max-width: var(--reader-line);
+  margin-inline: auto;
+  padding-block: clamp(2rem, 4vw, 3.5rem) 5rem;
+  overflow-wrap: anywhere;
+}
+.reader--indexed {
+  max-width: 70rem;
+  display: grid;
+  grid-template-columns: minmax(0, var(--reader-line)) minmax(15.5rem, 26%);
+  grid-template-rows: auto 1fr;
+  column-gap: clamp(3rem, 7vw, 5.5rem);
+}
+.reader :is(h2, h3, h4)[id] { scroll-margin-block-start: 1.5rem; }
+.reader a:focus-visible, .reader summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.reader-head { padding-bottom: 1.75rem; border-bottom: 1px solid var(--border-strong); }
+.reader-trail, .reader-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+  font-size: .875rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.reader-trail strong {
+  border-left: 1px solid var(--border-strong);
+  padding-left: 1rem;
+  line-height: 1;
+  color: var(--reader-ink);
+  font-weight: 650;
+}
+.reader-trail a span { margin-right: .25rem; }
+.reader-head h1 {
+  margin: 1.35rem 0 0;
+  font-size: clamp(2rem, 3.5vw, 2.875rem);
+  line-height: 1.32;
+  font-weight: 720;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+}
+.reader-english { margin: .5rem 0 0; color: var(--text-muted); font-size: 1.0625rem; }
+.reader-lead {
+  margin: 1.25rem 0;
+  font-size: 1.125rem;
+  line-height: 1.85;
+  color: color-mix(in srgb, var(--text) 42%, var(--text-muted));
+}
+.reader-meta { column-gap: 1.75rem; }
+.reader-meta a { color: var(--reader-ink); }
+
+/* 一份目录同时服务于桌面随读和窄屏折叠。 */
+.reader-rail {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: start;
+  position: sticky;
+  top: 6.5rem;
+  max-height: calc(100dvh - 8rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  font-size: .9rem;
+  line-height: 1.6;
+}
+.reader summary {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .875rem .4rem .875rem 0;
+  list-style: none;
+  font-weight: 650;
+  cursor: pointer;
+}
+.reader summary::-webkit-details-marker { display: none; }
+.reader summary::after {
+  content: "";
+  margin-left: auto;
+  width: .5rem;
+  height: .5rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.reader details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.reader summary:hover { color: var(--reader-ink); }
+.reader-rail :is(summary, a):focus-visible { outline-offset: -2px; }
+.reader-rail details { border-bottom: 1px solid var(--border); }
+.reader-rail > :first-child { border-top: 2px solid var(--text); }
+.reader-index ol {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: section;
+}
+.reader-index li { counter-increment: section; }
+.reader-index a {
+  display: grid;
+  grid-template-columns: 1.8rem minmax(0, 1fr);
+  align-items: baseline;
+  padding: .5rem .35rem .5rem .875rem;
+  border-left: 2px solid var(--border);
+  color: var(--text-muted);
+}
+.reader-index a::before {
+  content: counter(section, decimal-leading-zero);
+  color: var(--text-muted);
+  font: .8125rem/1.6 var(--font-mono);
+}
+.reader-index a[aria-current] {
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 650;
+}
+.reader-index a[aria-current]::before, .reader-index a:hover::before { color: var(--reader-ink); }
+.reader-highlights ul { margin: 0 0 1rem; padding-left: 1.25rem; }
+.reader-highlights li + li { margin-top: .6rem; }
+.reader-highlights li::marker { color: var(--accent); }
+.reader-top-link { display: inline-block; padding-block: .875rem; color: var(--text-muted); }
+.reader--indexed .reader-body > .reader-top-link { display: none; }
+
+/* 保留 Markdown 原始标题和锚点。 */
+.reader-body { min-width: 0; padding-top: 2rem; }
+.reader .prose { font-size: 1.0625rem; line-height: 1.95; }
+.reader .prose > :first-child { margin-top: 0; }
+.reader .prose h2 {
+  margin: 3rem 0 1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 2rem;
+  font-size: clamp(1.375rem, 2vw, 1.625rem);
+  line-height: 1.48;
+  font-weight: 700;
+  text-wrap: pretty;
+}
+.reader .prose h2:first-child { border: 0; padding: 0; }
+.reader .prose h3 { margin-top: 2rem; font-size: 1.25rem; line-height: 1.6; }
+.reader .prose h4 { font-size: 1.0625rem; }
+.reader .prose :is(h2, h3, h4) + * { margin-top: .8rem; }
+.reader .prose :is(h2, h3, h4):target,
+.reader-references h2:target { text-decoration: underline var(--accent) 2px; text-underline-offset: .25em; }
+.reader .prose li + li { margin-top: .6em; }
+.reader .prose li::marker { color: var(--reader-ink); }
+.reader .prose blockquote { border-color: var(--accent); }
+.reader .prose a, .reader-references li a {
+  color: var(--reader-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .22em;
+  text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.reader .prose a[data-concept] { color: inherit; text-decoration: underline dotted var(--accent) 2px; }
+.reader a:hover, .reader .prose a[data-concept]:hover { color: var(--reader-ink); text-decoration-color: currentColor; }
+.reader .prose :is(img, pre) { border-radius: 5px; }
+.reader .prose pre, .reader .prose table {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.reader .prose pre { font-size: .9375rem; }
+.reader .prose table { font-size: .9375rem; line-height: 1.75; }
+.reader .prose :is(th, td) {
+  min-width: 8rem;
+  padding: .75rem .875rem;
+  border-width: 0 0 1px;
+}
+.reader .prose tr > :first-child { min-width: 6rem; }
+.reader .prose tr > :last-child { min-width: 14rem; }
+.reader .prose th { border-color: var(--border-strong); }
+
+/* 来源、模型记录、标签和相邻文章。 */
+.reader-references, .reader-models, .reader-pager {
+  margin-top: 2.25rem;
+  border-top: 1px solid var(--border-strong);
+}
+.reader-references h2 { margin: 1.5rem 0 1rem; font-size: 1.25rem; }
+.reader-references ul { margin: 0; padding-left: 1.25rem; font-size: 1rem; }
+.reader-references li + li { margin-top: .6rem; }
+.reader-models { border-bottom: 1px solid var(--border-strong); }
+.reader-models summary { padding-block: 1.25rem; }
+.reader-models h2 { font-size: 1.125rem; margin: 0; }
+.reader-models h2 span { margin-left: .5rem; white-space: nowrap; }
+.reader-models summary span, .reader-models small, .reader-models time {
+  color: var(--text-muted);
+  font-size: .875rem;
+  font-weight: 400;
+}
+.reader-models ul { list-style: none; margin: 0; padding: 0; }
+.reader-models li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: .25rem 1rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.reader-models time { padding-top: .2rem; font-family: var(--font-mono); }
+.reader-models h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .75rem; margin: 0; font-size: 1.0625rem; }
+.reader-models p { margin: .375rem 0 0; color: var(--text-muted); line-height: 1.8; }
+.reader-tags { display: flex; flex-wrap: wrap; gap: .625rem; font-size: .875rem; }
+.reader-body > .reader-tags { margin-top: 2rem; }
+.reader-tags a { padding: .3rem .75rem; border: 1px solid var(--border); border-radius: 4px; }
+.reader-tags a:hover { border-color: currentColor; }
+.reader-pager { display: flex; justify-content: space-between; gap: 2rem; padding-top: 1.5rem; }
+.reader-pager a { flex: 1; font-weight: 600; font-size: 1.0625rem; text-wrap: pretty; }
+.reader-pager a[rel="next"] { text-align: right; }
+.reader-pager span { display: block; margin-bottom: .5rem; font-size: .875rem; font-weight: 500; color: var(--text-muted); }
+
+@media (max-width: 60rem) {
+  .reader--indexed { display: block; max-width: var(--reader-line); }
+  .reader-rail { position: static; max-height: none; overflow: visible; }
+  .reader-rail > :first-child { border-top: 0; }
+  .reader-rail .reader-top-link { display: none; }
+  .reader--indexed .reader-body > .reader-top-link { display: inline-block; margin-top: 1.5rem; font-size: .875rem; }
+  .reader-index a { padding-block: .7rem; }
+}
+
+@media (max-width: 40rem) {
+  .reader { padding-block: 1.5rem 2.5rem; }
+  .reader-head { padding-bottom: 1.25rem; }
+  .reader-head h1 { margin-top: 1rem; font-size: clamp(1.75rem, 7.6vw, 2.125rem); line-height: 1.4; }
+  .reader-trail, .reader-meta { gap: .25rem .875rem; font-size: .8125rem; }
+  .reader-trail strong { padding-left: .875rem; }
+  .reader-lead { margin: 1rem 0; font-size: 1rem; }
+  .reader-english { font-size: .9375rem; }
+  .reader-body { padding-top: 1.5rem; }
+  .reader .prose { font-size: 1rem; line-height: 1.9; }
+  .reader .prose h2 { margin-top: 2.25rem; padding-top: 1.5rem; }
+  .reader .prose h3 { font-size: 1.125rem; }
+  .reader .prose :is(td, th) { padding: .625rem; }
+  .reader-models li { grid-template-columns: 1fr; }
+  .reader-pager { flex-direction: column; gap: 1.25rem; }
+  .reader-pager a { font-size: 1rem; }
+  .reader-pager a + a { border-top: 1px solid var(--border); padding-top: 1.25rem; }
+}
