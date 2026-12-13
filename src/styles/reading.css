@@ -239,3 +239,152 @@
   .reader-pager a { font-size: 1rem; }
   .reader-pager a + a { border-top: 1px solid var(--border); padding-top: 1.25rem; }
 }
+
+/* 周报专用，概念页维持较短的目录与正文布局。 */
+.issue-reader .reader-meta { align-items: center; column-gap: 1.35rem; }
+.issue-reader .reader-meta > span { text-wrap: balance; }
+.issue-duration { display: inline-flex; align-items: center; gap: .35rem; }
+.issue-reader .reader-lead { text-wrap: pretty; }
+.issue-reader .reader-rail {
+  top: 2rem;
+  max-height: calc(100dvh - 4rem);
+}
+.issue-reader .reader-rail > nav {
+  border: 0;
+  background: linear-gradient(to right, var(--signal) var(--read, 0%), var(--border-strong) 0) top / 100% 2px no-repeat;
+}
+.issue-reader .reader-index > summary { align-items: baseline; }
+.issue-reader .reader-index > summary > span:first-child { flex-shrink: 0; }
+.issue-reader .reader-index > summary::after { align-self: center; margin-left: 0; flex-shrink: 0; }
+.issue-reader .reader-highlights { border-top: 1px solid var(--border); border-bottom: none; }
+.issue-section, .issue-cell-label { display: none; }
+.issue-progress { margin-left: auto; color: var(--reader-ink); font: .8125rem/1.5 var(--font-mono); }
+.issue-reader .prose :is(h2, h3)[id] { position: relative; padding-right: 2.5rem; }
+.issue-copy {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: .5rem;
+  color: var(--text-muted);
+  background: none;
+}
+.issue-copy:is(:hover, :focus-visible) { color: var(--reader-ink); background: var(--bg-sunken); }
+.issue-copy span:not(:empty) {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  padding: .3rem .6rem;
+  border-radius: .4rem;
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--bg);
+  background: var(--text);
+  white-space: nowrap;
+}
+.issue-reader .reader-models { scroll-margin-top: 1.5rem; }
+.issue-reader .reader-models small a, .issue-empty button { color: var(--reader-ink); }
+.issue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .625rem;
+  align-items: center;
+  padding-bottom: 1rem;
+}
+.issue-filters :is(input, select) {
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: .5rem;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 1rem;
+  height: 2.75rem;
+  padding-inline: .75rem;
+}
+.issue-filters input { flex: 1 1 12rem; }
+.issue-filters input::placeholder { color: var(--text-muted); }
+.issue-filters span { font-size: .875rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.issue-reader .issue-empty { margin: 0 0 1rem; font-size: 1rem; }
+.issue-empty button { border: 0; background: none; text-decoration: underline; text-underline-offset: .2em; }
+
+@media (max-width: 60rem) {
+  .issue-reader .reader-rail {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: var(--bg);
+    max-height: none;
+  }
+  .issue-reader .reader-index > summary { gap: .625rem; padding-block: .75rem; }
+  .issue-section {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  .issue-sections {
+    position: absolute;
+    inset: 100% 0 auto;
+    padding: .875rem .625rem 0;
+    max-height: min(68dvh, 32rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 0 0 .75rem .75rem;
+    box-shadow: 0 12px 32px #1816111a;
+  }
+  .issue-reader :is(h2, h3, h4)[id], .issue-reader .reader-models { scroll-margin-block-start: 2.75rem; }
+  .issue-reader :is(a, button, input, select, summary) { scroll-margin-top: 4rem; }
+}
+
+@media (max-width: 40rem) {
+  .issue-reader .reader-meta { column-gap: 1rem; }
+  .issue-reader .reader-meta > :first-child:nth-last-child(3) { order: 1; }
+  .issue-filters input { flex-basis: 8rem; }
+  .issue-filters span { width: 100%; }
+  .issue-reader .prose table:has(tr > :nth-child(2):last-child) { display: table; }
+  .issue-reader .prose table:has(tr > :nth-child(2):last-child) :is(td, th) { min-width: 0; }
+  .issue-reader .prose table:has(tr > :nth-child(2):last-child) tr > :first-child { width: 28%; }
+  .issue-reader .issue-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .issue-reader .issue-table tbody, .issue-reader .issue-table tbody tr { display: block; }
+  .issue-reader .prose .issue-table tr > td {
+    display: block;
+    min-width: 0;
+    border: 0;
+    padding: .3rem 0;
+  }
+  .issue-reader .prose .issue-table tr > td:first-child {
+    border-top: 1px solid var(--border-strong);
+    padding-top: .875rem;
+    font-weight: 650;
+    font-size: 1rem;
+  }
+  .issue-reader .prose .issue-table tr > td:last-child { padding-bottom: 1rem; }
+  .issue-cell-label {
+    display: inline;
+    margin-right: .6rem;
+    font-size: .8125rem;
+    font-weight: 550;
+    color: var(--text-muted);
+  }
+}
+
+@media print {
+  .issue-reader { display: block; max-width: none; }
+  .issue-reader :is(.reader-rail, .issue-copy, .issue-filters, .reader-pager, .reader-top-link) { display: none; }
+}

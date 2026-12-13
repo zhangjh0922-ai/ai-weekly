@@ -1,0 +1,89 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import { link } from '../lib/utils';
+import Arrow from './Arrow.astro';
+
+interface Props { issue: CollectionEntry<'issues'>; }
+const { issue } = Astro.props;
+const { headings } = await render(issue);
+const chapters = headings.filter(h => h.depth === 2);
+const href = link('/issues/' + issue.id);
+---
+<div class="read-actions" data-latest={issue.id}>
+  <a href={href} class="read-link"><span>阅读本期</span><Arrow size={19} /></a>
+  {chapters.length > 0 && (
+    <details class="jump">
+      <summary>
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"><path d="M2 4h.4M2 10h.4M2 16h.4M7 4h11M7 10h11M7 16h11"/></svg>
+        本期目录
+      </summary>
+      <nav aria-label="选择本期章节">
+        <a href={href} data-start>从头阅读 <Arrow size={15}/></a>
+        {chapters.map(({text,slug},i) => (
+          <a href={href + '#' + slug} data-chapter={slug}><span>{String(i+1).padStart(2,'0')}</span>{text}</a>
+        ))}
+      </nav>
+    </details>
+  )}
+</div>
+
+<script>
+  const actions = document.querySelector<HTMLElement>('[data-latest]');
+  if (actions) {
+    const read = actions.querySelector<HTMLAnchorElement>('.read-link')!;
+    const label = read.querySelector('span')!;
+    const start = read.href;
+    const jump = actions.querySelector('details');
+    function resume() {
+      let id = '';
+      try { id = localStorage.getItem('weekly:section:' + actions!.dataset.latest) ?? ''; } catch {}
+      const chapter = [...actions!.querySelectorAll<HTMLAnchorElement>('[data-chapter]')].find(a => a.dataset.chapter === id);
+      read.href = chapter?.href ?? start;
+      read.title = chapter ? '继续阅读 · ' + chapter.textContent!.slice(2) : '阅读本期';
+      label.textContent = chapter ? '继续阅读' : '阅读本期';
+    }
+    resume();
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('storage', resume);
+    if (jump) {
+      jump.addEventListener('toggle', () => {
+        if (jump.open) jump.querySelector('nav')!.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      });
+      for (const type of ['click','focusin']) document.addEventListener(type, e => {
+        if (jump.open && e.target instanceof Node && !jump.contains(e.target)) jump.open = false;
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && jump.open) {
+          jump.open = false;
+          jump.querySelector('summary')!.focus();
+        }
+      });
+      jump.querySelector('nav')!.addEventListener('click', () => { jump.open = false; });
+    }
+  }
+</script>
+
+<style>
+  .read-actions, .read-link, summary, nav a { display: flex; align-items: center; }
+  .read-actions { gap: 24px; margin-top: 26px; }
+  .read-link { gap: 18px; background: var(--text); color: var(--bg); border-radius: 100px; padding: 0 22px; min-height: 47px; font-size: 15px; font-weight: 600; transition: background .18s; }
+  .read-link:hover { background: var(--accent); }
+  .read-link :global(svg) { transition: transform .2s; }
+  .read-link:hover :global(svg) { transform: translateX(4px); }
+  details { position: relative; }
+  summary { list-style: none; gap: 8px; cursor: pointer; padding: 8px 0; font-size: 15px; }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover, details[open] summary { color: var(--accent); }
+  nav { position: absolute; top: calc(100% + 6px); left: -16px; width: min(385px,70vw); z-index: 4; background: var(--bg-raised); box-shadow: 0 12px 40px #1319221c; border-radius: 14px; border: 1px solid var(--border); padding: 8px; max-height: min(58vh,480px); overflow-y: auto; }
+  nav { scroll-margin-bottom: 14px; }
+  nav a { font-size: 14px; padding: 10px; gap: 14px; line-height: 1.5; border-radius: 7px; }
+  nav a:hover, nav a:focus-visible { background: var(--bg-sunken); color: var(--accent); }
+  nav a span { font: 13px/1.5 var(--font-mono); color: var(--text-muted); }
+  [data-start] { font-weight: 600; justify-content: space-between; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  @media (max-width: 820px) {
+    .read-actions { margin-top: 18px; gap: 22px; }
+    .read-link { min-height: 42px; gap: 14px; padding: 0 18px; }
+    summary { font-size: 14px; }
+    nav { left: -152px; width: min(380px,calc(100vw - 44px)); max-height: 44svh; }
+  }
+</style>

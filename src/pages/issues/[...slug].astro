@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import { getCollection, render } from 'astro:content';
+import { readingMinutes, coverage } from '../../lib/reading';
 import { timeline } from '../../lib/model-timeline';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { link, formatDate, isoDate } from '../../lib/utils';
@@ -25,13 +26,17 @@ const d = entry.data;
 const { Content, headings } = await render(entry);
 
 const relatedModels = timeline(await getCollection('models')).filter((m) => m.data.issue === d.issue);
+const hasUpdates = relatedModels.some((model) => model.originalId);
+
+const minutes = readingMinutes(entry.body);
+const period = coverage(d.range, d.date);
 
 const toc = headings.filter((h) => h.depth === 2);
 const hasIndex = toc.length > 1 || d.highlights.length > 0;
 ---
 
-<BaseLayout title={`第 ${d.issue} 期 · ${d.title}`} description={d.summary} cover={d.homeCover} wide>
-  <article class:list={['reader', { 'reader--indexed': hasIndex }]} id="reader-top">
+<BaseLayout title={`第 ${d.issue} 期 · ${d.title}`} description={d.summary} cover={d.homeCover} glossaryBody={entry.body} wide>
+  <article class:list={['reader', 'issue-reader', { 'reader--indexed': hasIndex }]} id="reader-top" data-issue={entry.id}>
     <header class="reader-head">
       <div class="reader-trail">
         <a href={link('/issues')}><span aria-hidden="true">←</span> 全部往期</a>
@@ -41,26 +46,46 @@ const hasIndex = toc.length > 1 || d.highlights.length > 0;
       <h1>{d.title}</h1>
       <p class="reader-lead">{d.summary}</p>
       <div class="reader-meta">
-        {d.editors.length > 0 && <span>编辑　{d.editors.join('、')}</span>}
-        <span>覆盖　{d.range}</span>
+        {d.editors.length > 0 && <span>{d.editors.join('、')}</span>}
+        <span>覆盖 {period}</span>
+        <span class="issue-duration">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <circle cx="10" cy="10" r="8"/><path d="M10 5.5V10L13 12"/>
+          </svg>
+          约 {minutes} 分钟
+        </span>
       </div>
     </header>
 
     {hasIndex && (
       <aside class="reader-rail">
-        {toc.length > 1 && (
+        {toc.length > 1 ? (
           <nav aria-label="本期目录">
             <details class="reader-index">
-              <summary>本期目录</summary>
-              <ol>
-                {toc.map((h) => (
-                  <li><a href={`#${h.slug}`}>{h.text}</a></li>
-                ))}
-              </ol>
+              <summary>
+                <span>本期目录</span>
+                <span class="issue-section" aria-hidden="true"></span>
+                <span class="issue-progress" hidden></span>
+              </summary>
+              <div class="issue-sections">
+                <ol>
+                  {toc.map((h) => (
+                    <li><a href={`#${h.slug}`}>{h.text}</a></li>
+                  ))}
+                  {relatedModels.length > 0 && (
+                    <li><a href="#issue-models">本期模型与后续动态</a></li>
+                  )}
+                </ol>
+                {d.highlights.length > 0 && (
+                  <details class="reader-highlights">
+                    <summary>本期要点</summary>
+                    <ul>{d.highlights.map((h) => <li>{h}</li>)}</ul>
+                  </details>
+                )}
+              </div>
             </details>
           </nav>
-        )}
-        {d.highlights.length > 0 && (
+        ) : d.highlights.length > 0 && (
           <details class="reader-highlights">
             <summary>本期要点</summary>
             <ul>{d.highlights.map((h) => <li>{h}</li>)}</ul>
@@ -74,11 +99,23 @@ const hasIndex = toc.length > 1 || d.highlights.length > 0;
       <div class="prose"><Content /></div>
 
       {relatedModels.length > 0 && (
-        <details class="reader-models">
+        <details class="reader-models" id="issue-models">
           <summary><h2>本期模型与后续动态 <span>{relatedModels.length} 条</span></h2></summary>
+          <div class="issue-filters" role="search" aria-label="搜索本期模型" hidden>
+            <input type="search" placeholder="搜型号、机构或关键词" aria-label="型号、机构或关键词" autocomplete="off" />
+            {hasUpdates && (
+              <select aria-label="记录类型">
+                <option value="">全部类型</option>
+                <option value="model">型号记录</option>
+                <option value="update">后续动态</option>
+              </select>
+            )}
+            <span role="status"></span>
+          </div>
+          <p class="issue-empty" hidden>没有符合条件的记录。<button type="button">清空筛选</button></p>
           <ul>
             {relatedModels.map((m) => (
-              <li>
+              <li data-kind={m.originalId ? 'update' : 'model'} data-tags={m.data.tags.join(' ')}>
                 <time datetime={m.data.date}>{m.data.date}</time>
                 <div>
                   <h3>
@@ -119,50 +156,198 @@ const hasIndex = toc.length > 1 || d.highlights.length > 0;
       )}
       <a class="reader-top-link" href="#reader-top">回到顶部 <span aria-hidden="true">↑</span></a>
     </div>
+    <template id="copy-section">
+      <button type="button" class="issue-copy">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 1 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8"/>
+        </svg>
+        <span role="status"></span>
+      </button>
+    </template>
   </article>
 </BaseLayout>
 
 <script>
+  const reader = document.querySelector<HTMLElement>('.issue-reader')!;
+  const prose = reader.querySelector<HTMLElement>('.prose')!;
+  const appendix = document.querySelector<HTMLDetailsElement>('#issue-models');
   const index = document.querySelector<HTMLDetailsElement>('.reader-index');
-  if (index) {
-    const narrow = matchMedia('(max-width: 60rem)');
-    const setLayout = () => { index.open = !narrow.matches; };
-    setLayout();
-    narrow.addEventListener('change', setLayout);
-    index.addEventListener('click', (event) => {
-      if (narrow.matches && event.target instanceof HTMLAnchorElement && !event.metaKey && !event.ctrlKey) {
-        index.open = false;
+
+  // 在窄屏把三列表格逐条排版。保留原始表头供读屏软件读取。
+  for (const table of prose.querySelectorAll('table')) {
+    const headers = [...table.querySelectorAll('thead th')];
+    if (headers.length !== 3) continue;
+    table.classList.add('issue-table');
+    table.setAttribute('role', 'table');
+    for (const group of table.querySelectorAll('thead, tbody')) group.setAttribute('role', 'rowgroup');
+    for (const row of table.querySelectorAll('tr')) {
+      row.setAttribute('role', 'row');
+      [...row.cells].forEach((cell, i) => {
+        cell.setAttribute('role', cell.tagName === 'TH' ? 'columnheader' : 'cell');
+        if (i === 0 || cell.tagName === 'TH') return;
+        const label = document.createElement('span');
+        label.textContent = headers[i]?.textContent || '';
+        label.className = 'issue-cell-label';
+        label.setAttribute('aria-hidden', 'true');
+        cell.prepend(label);
+      });
+    }
+  }
+
+  const template = document.querySelector<HTMLTemplateElement>('#copy-section')!;
+  for (const heading of prose.querySelectorAll('h2[id], h3[id]')) {
+    const button = template.content.firstElementChild!.cloneNode(true) as HTMLButtonElement;
+    const status = button.querySelector('span')!;
+    button.title = '复制小节链接';
+    button.setAttribute('aria-label', '复制小节链接 · ' + heading.textContent);
+    let timeout: number;
+    button.addEventListener('click', async () => {
+      const url = new URL(location.pathname, location.origin);
+      url.hash = heading.id;
+      try {
+        await navigator.clipboard.writeText(url.href);
+        status.textContent = '已复制';
+        clearTimeout(timeout);
+        timeout = window.setTimeout(() => { status.textContent = ''; }, 1700);
+      } catch {
+        window.prompt('复制小节链接', url.href);
       }
     });
+    heading.append(button);
+  }
 
+  if (appendix) {
+    const filters = appendix.querySelector<HTMLElement>('.issue-filters')!;
+    const query = filters.querySelector('input')!;
+    const kind = filters.querySelector('select');
+    const status = filters.querySelector('span')!;
+    const empty = appendix.querySelector<HTMLElement>('.issue-empty')!;
+    const normalize = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[\s._‐‑–—-]+/g, '');
+    const rows = [...appendix.querySelectorAll('li')].map((row) => ({
+      row,
+      keywords: normalize((row.textContent || '') + row.dataset.tags),
+    }));
+
+    function filter() {
+      const terms = query.value.trim().split(/\s+/).map(normalize);
+      let count = 0;
+      for (const { row, keywords } of rows) {
+        row.hidden = (!!kind?.value && kind.value !== row.dataset.kind)
+          || !terms.every((term) => keywords.includes(term));
+        if (!row.hidden) count++;
+      }
+      status.textContent = `显示 ${count} / ${rows.length} 条`;
+      empty.hidden = count !== 0;
+    }
+
+    query.addEventListener('input', filter);
+    kind?.addEventListener('change', filter);
+    empty.querySelector('button')!.addEventListener('click', () => {
+      query.value = '';
+      if (kind) kind.value = '';
+      filter();
+      query.focus();
+    });
+    filters.hidden = false;
+    filter();
+
+    function revealAppendix() {
+      if (!appendix || location.hash !== '#issue-models') return;
+      appendix.open = true;
+      appendix.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
+    addEventListener('hashchange', revealAppendix);
+    revealAppendix();
+  }
+
+  if (index) {
+    const narrow = matchMedia('(max-width: 60rem)');
     const rail = index.closest('aside')!;
-    const links = [...index.querySelectorAll('a')];
+    const menu = index.querySelector<HTMLElement>('.issue-sections')!;
+    const progress = index.querySelector<HTMLElement>('.issue-progress')!;
+    const title = index.querySelector<HTMLElement>('.issue-section')!;
+    const links = [...index.querySelectorAll('ol a')];
     const headings = links.map((a) => document.getElementById(a.getAttribute('href')!.slice(1)));
     let current = -1;
+    let lastPercent = -1;
+    const storageKey = 'weekly:section:' + reader.dataset.issue;
+    let savedSection: string | undefined;
 
-    function markSection() {
-      if (narrow.matches || !index?.open) return;
-      const threshold = Math.max(120, innerHeight * 0.25);
+    function saveSection(id: string) {
+      if (savedSection === id) return;
+      savedSection = id;
+      try {
+        if (id) localStorage.setItem(storageKey, id);
+        else localStorage.removeItem(storageKey);
+      } catch {
+        // 禁用本地存储时，仍保留页内目录和实时阅读进度。
+      }
+    }
+
+    const setLayout = () => { index.open = !narrow.matches; };
+    setLayout();
+    progress.hidden = false;
+    narrow.addEventListener('change', setLayout);
+    index.addEventListener('click', (event) => {
+      if (event.target instanceof HTMLAnchorElement && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+        if (event.target.hash === '#issue-models' && appendix) appendix.open = true;
+        if (narrow.matches) index.open = false;
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && narrow.matches && index.open) {
+        index.open = false;
+        index.querySelector('summary')!.focus();
+      }
+    });
+    const closeOutside = (event: Event) => {
+      if (narrow.matches && index.open && event.target instanceof Node && !index.contains(event.target)) {
+        index.open = false;
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+
+    function keepCurrentVisible() {
+      if (!index?.open || !links[current]) return;
+      const panel = narrow.matches ? menu : rail;
+      const { top, bottom } = links[current].getBoundingClientRect();
+      const bounds = panel.getBoundingClientRect();
+      if (bottom > bounds.bottom) panel.scrollTop += bottom - bounds.bottom;
+      if (top < bounds.top) panel.scrollTop += top - bounds.top;
+    }
+
+    // 进度只按正文位置计算，展开附录、切换筛选都不会改变阅读百分比。
+    function markSection(event?: Event) {
+      const threshold = Math.max(112, innerHeight * 0.25);
+      const bounds = prose.getBoundingClientRect();
+      const span = Math.max(1, bounds.height - innerHeight + threshold);
+      const percent = Math.min(100, Math.max(0, Math.floor((threshold - bounds.top) / span * 100)));
       let active = -1;
       for (const [i, heading] of headings.entries()) {
         if (heading && heading.getBoundingClientRect().top <= threshold) active = i;
       }
       if (scrollY + innerHeight >= document.documentElement.scrollHeight - 1) active = links.length - 1;
+      if (event?.type === 'scroll') {
+        if (percent === 100 || scrollY <= 1 || (active < 0 && location.hash === '#reader-top')) saveSection('');
+        else if (active >= 0 && headings[active]?.tagName === 'H2') saveSection(headings[active]!.id);
+      }
+      if (lastPercent !== percent) {
+        progress.textContent = percent + '%';
+        rail.style.setProperty('--read', percent + '%');
+        lastPercent = percent;
+      }
       if (active === current) return;
       links[current]?.removeAttribute('aria-current');
       current = active;
-      const link = links[active];
-      if (!link) return;
-      link.setAttribute('aria-current', 'location');
-      const { top, bottom } = link.getBoundingClientRect();
-      const bounds = rail.getBoundingClientRect();
-      if (bottom > bounds.bottom) rail.scrollTop += bottom - bounds.bottom;
-      if (top < bounds.top) rail.scrollTop += top - bounds.top;
+      title.textContent = links[active]?.textContent || '';
+      links[active]?.setAttribute('aria-current', 'location');
+      keepCurrentVisible();
     }
 
     markSection();
     addEventListener('scroll', markSection, { passive: true });
     addEventListener('resize', markSection);
-    index.addEventListener('toggle', markSection);
+    index.addEventListener('toggle', keepCurrentVisible);
   }
 </script>

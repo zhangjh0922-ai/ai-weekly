@@ -35,10 +35,10 @@ draft: false
 
 | 厂商 | 此次补录 | 日期与关键区别 |
 | --- | --- | --- |
-| OpenAI | [GPT‑Live‑1.1／Quip](https://help.openai.com/en/articles/6825453-chatgpt-release-notes#october-15-2026) | 10 月 15 日开始在 ChatGPT Voice 分批上线；Quip 是小型版本，不能据此推断同名 API 同日开放。 |
+| OpenAI | [GPT‑Live‑1.1／Quip](https://help.openai.com/en/articles/6825453-chatgpt-release-notes#october-15-2026) | 10 月 15 日开始在 ChatGPT Voice 分批上线；Quip 是小型版本，不能据此推断同名 [API](concept:api) 同日开放。 |
 | Google | [EmbeddingGemma 2](https://blog.google/innovation-and-ai/technology/developers-tools/embeddinggemma-2/) | 10 月 6 日开放的多模态嵌入模型，用于本地检索文字、图像、音视频；不直接生成聊天回答或图片。 |
 | xAI | [Grok 4.7](https://x.ai/news/grok-4-7)、[Voice 3.0](https://x.ai/news/grok-voice-3)、[Voice Transcribe 2.0](https://x.ai/news/grok-voice-transcribe-2) | 分别侧重通用任务、实时语音和转写。4.7 为 9 月 21 日、Voice 3.0 为 10 月 14 日；Transcribe 的控制台 9 月 11 日已确认可用，9 月 18 日才发正式公告。 |
-| Meta | [Muse Wonder／Wonder Full](https://research.meta.ai/blog/muse-wonder)、[Muse Spark Open](https://research.meta.ai/blog/muse-spark-open) | Wonder 两款 10 月 12 日开放，Full 仅明确 Muse Code 订阅入口；Spark Open 于 10 月 15 日开放权重，许可含额外商业条款。 |
+| Meta | [Muse Wonder／Wonder Full](https://research.meta.ai/blog/muse-wonder)、[Muse Spark Open](https://research.meta.ai/blog/muse-spark-open) | Wonder 两款 10 月 12 日开放，Full 仅明确 Muse Code 订阅入口；Spark Open 于 10 月 15 日[开放权重](concept:open-weights)，[许可](concept:model-license)含额外商业条款。 |
 | NVIDIA | [Nemotron 3.5 Super VL／Bolt 74B-A9B 24GB](https://blogs.nvidia.com/blog/nemotron-3-5-super-vl/) | 10 月 15 日开放，分别面向多模态智能体和本地运行。同期提到的 Bolt E4B 4GB 仍是 10 月 23 日计划，未计入。 |
 | Amazon | [Nova 2.5 Sonic](https://aws.amazon.com/about-aws/whats-new/2026/10/amazon-nova-2.5-Sonic/) | 10 月 5 日正式可用，面向实时语音与工具调用；10 月 13 日只是官方周报回顾日。 |
 | Qwen／Kimi | [Qwen3.8-Omni-Flash](https://qwen.ai/blog?id=qwen3.8-omni-flash)、[Kimi K2.8 Preview](https://www.kimi.com/code/docs/kimi-code/whats-new.html) | Omni 于 9 月 18 日正式上线；K2.8 Preview 于 9 月 11 日全量进入 Kimi Code，不能写成开放权重。 |

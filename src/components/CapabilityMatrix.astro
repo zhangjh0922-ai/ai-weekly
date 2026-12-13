@@ -5,6 +5,10 @@ import { capabilityGuides, capabilityGroups, statusLabels } from '../data/capabi
 import { link } from '../lib/utils';
 
 const models = [...generalModels, ...specialistModels];
+const confirmed = models.map((model) => capabilityGuides.filter(({ id }) => {
+  const status = model.capabilities[id]?.status;
+  return status === 'native' || status === 'tool' || status === 'product';
+}).map(({ id }) => id));
 const evidenceCount = models.reduce((total, model) => total + Object.keys(model.capabilities).length, 0);
 const groupShort: Record<string, string> = { all: '全部', work: '学习工作', media: '图像影音', action: '智能体操作' };
 const marks = {
@@ -34,22 +38,48 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
         <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
           <circle cx="8.5" cy="8.5" r="6" /><path d="m13 13 4.5 4.5" />
         </svg>
-        <input type="search" data-matrix-search aria-label="搜索对照表中的模型或厂商" placeholder="搜索模型或厂商" autocomplete="off" />
+        <input type="search" data-matrix-search aria-label="搜索对照表中的模型或厂商" placeholder="模型或厂商" autocomplete="off" />
       </label>
       <select aria-label="筛选模型类型" data-model-kind>
         <option value="">全部型号</option>
         <option value="general">通用模型</option>
         <option value="specialist">专项模型</option>
       </select>
-      <button type="button" data-only-selected disabled aria-pressed="false">
-        <span data-compare-label>只看已选</span><span data-selected-count>0</span>
-      </button>
+      <select aria-label="只看已确认支持某项功能的型号" data-model-support>
+        <option value="">按功能筛选</option>
+        {capabilityGuides.map((cap) => (
+          <option value={cap.id}>{cap.label} · {confirmed.filter((ids) => ids.includes(cap.id)).length}</option>
+        ))}
+      </select>
     </div>
-    <button type="button" data-matrix-reset aria-label="重置筛选和已选型号" title="重置筛选和已选型号">
+    <button type="button" data-matrix-reset aria-label="重置筛选" title="重置筛选">
       <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
         <path d="M2.5 3v5h5M2.8 7.8a7.2 7.2 0 1 1 .4 5" />
       </svg>
     </button>
+  </div>
+
+  <div class="selection" data-selection hidden>
+    <div class="selection-list" role="group" aria-label="已选型号，点击可移除" data-selection-list>
+      {models.map((model) => (
+        <button class="remove-model" type="button" data-remove-model={model.id} aria-label={`移除 ${model.name}`} hidden>
+          {model.name}<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m3 3 10 10m0-10L3 13"/></svg>
+        </button>
+      ))}
+    </div>
+    <div class="selection-actions">
+      <button type="button" data-only-selected aria-pressed="false">
+        <span data-compare-label>只看已选</span><span data-selected-count>0</span>
+      </button>
+      <button type="button" data-share-selection title="复制已选型号的对比链接">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" fill="none">
+          <path d="M8 6.5 10.5 4a4 4 0 1 1 5.5 5.5L13.5 12M6.5 8 4 10.5A4 4 0 1 0 9.5 16l2.5-2.5M7 13l6-6"/>
+        </svg>
+        <span aria-live="polite">复制链接</span>
+      </button>
+      <button type="button" data-clear-selection aria-label="清空已选型号">清空</button>
+    </div>
+    <label class="copy-fallback" data-copy-fallback hidden>手动复制对比链接<input type="text" readonly /></label>
   </div>
 
   <div class="matrix-meta">
@@ -81,7 +111,7 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
       <caption class="sr-only">模型与功能支持方式。选择单元格查看依据。标题链接可跳转到功能说明。</caption>
       <thead>
         <tr>
-          <th scope="col" class="model-column">型号 <span>/ 使用入口</span></th>
+          <th scope="col" class="model-column">型号 <span data-model-caption>/ 使用入口</span></th>
           {capabilityGuides.map((cap) => (
             <th scope="col" data-cap-column={cap.id}>
               <a href={`#${cap.id}`} title={`了解${cap.title}`}>{cap.label}</a>
@@ -90,8 +120,8 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
         </tr>
       </thead>
       <tbody>
-        {models.map((model) => (
-          <tr id={'model-' + model.id} data-cap-model={model.id} data-kind={model.kind} data-search={`${model.name} ${model.org} ${model.entry}`.normalize('NFKC').toLowerCase()}>
+        {models.map((model, index) => (
+          <tr id={'model-' + model.id} data-cap-model={model.id} data-kind={model.kind} data-supports={confirmed[index].join(' ')} data-search={`${model.name} ${model.org} ${model.entry}`}>
             <th scope="row" class="model-column">
               <label class="model-select" hidden>
                 <input type="checkbox" data-select-model={model.id} aria-label={`选择 ${model.name} 进行对比`} />
@@ -128,20 +158,20 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
 
   <div class="matrix-foot">
     <p data-matrix-count role="status" aria-live="polite">显示 {models.length} 个型号</p>
-    <p>同一型号在不同入口的功能可能不同。待核实表示资料不足。</p>
+    <p>功能筛选包含原生、接工具和产品内三种方式。标记为待核实的型号可能仍支持该功能。</p>
   </div>
   <details class="evidence-index" data-evidence-index>
     <summary>查看全部使用条件与来源 <span>{evidenceCount}</span></summary>
     <p class="evidence-intro">以下依据来自文档核查，仅说明功能是否可用及其条件，不评价使用效果。</p>
     {models.map((model) => (
-      <section class="model-evidence">
+      <section class="model-evidence" data-model-name={model.name} data-entry={model.entry} data-model-note={model.note}>
         <h3><a href={link(`/models#${model.id}`)}>{model.name}</a></h3>
         <p>{model.entry}</p>
         <p>{model.note}</p>
         {capabilityGuides.map((cap) => {
           const evidence = model.capabilities[cap.id];
           return evidence && (
-            <div class="evidence-item" id={`evidence-${model.id}-${cap.id}`} data-model-name={model.name} data-entry={model.entry} data-model-note={model.note}>
+            <div class="evidence-item" id={`evidence-${model.id}-${cap.id}`}>
               <h4><span class="evidence-model">{model.name} · </span>{cap.label} <span class:list={['evidence-status', `status-${evidence.status}`]}>{statusLabels[evidence.status]}</span></h4>
               <p>{evidence.detail}</p>
               <p class="evidence-source">
@@ -176,7 +206,13 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
     const groups = [...matrix.querySelectorAll<HTMLButtonElement>('[data-capability-group]')];
     const query = matrix.querySelector<HTMLInputElement>('[data-matrix-search]')!;
     const kind = matrix.querySelector<HTMLSelectElement>('[data-model-kind]')!;
+    const support = matrix.querySelector<HTMLSelectElement>('[data-model-support]')!;
     const selection = [...matrix.querySelectorAll<HTMLInputElement>('[data-select-model]')];
+    const tray = matrix.querySelector<HTMLElement>('[data-selection]')!;
+    const removeButtons = [...tray.querySelectorAll<HTMLButtonElement>('[data-remove-model]')];
+    const share = tray.querySelector<HTMLButtonElement>('[data-share-selection]')!;
+    const fallback = tray.querySelector<HTMLElement>('[data-copy-fallback]')!;
+    const shareLabel = share.querySelector('span')!;
     const onlySelected = matrix.querySelector<HTMLButtonElement>('[data-only-selected]')!;
     const reset = matrix.querySelector<HTMLButtonElement>('[data-matrix-reset]')!;
     const count = matrix.querySelector<HTMLElement>('[data-matrix-count]')!;
@@ -190,7 +226,17 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
     const range = pages.querySelector<HTMLElement>('[data-column-range]')!;
     const prev = pages.querySelector<HTMLButtonElement>('[data-columns-prev]')!;
     const next = pages.querySelector<HTMLButtonElement>('[data-columns-next]')!;
+    const caption = matrix.querySelector<HTMLElement>('[data-model-caption]')!;
+    const normalize = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[\s.·_\p{Pd}]/gu, '');
+    const records = rows.map((row) => ({
+      row,
+      name: normalize(row.dataset.search!),
+      capabilities: new Set(row.dataset.supports!.split(' ')),
+    }));
+    const chosenIds = () => selection.filter((box) => box.checked).map((box) => box.dataset.selectModel!);
     let selectedOnly = false;
+    let currentSearch = location.search;
+    let activeGroup = groups[0];
     let columnCount = groups[0].dataset.columns!.split(',').length;
     let pageSize = 1;
     let columnWidth = 0;
@@ -213,7 +259,7 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
       viewport.style.setProperty('--column-width', `${columnWidth}px`);
       viewport.classList.toggle('show-labels', columnWidth >= 104);
       pages.hidden = pageSize >= columnCount;
-      hint.textContent = pages.hidden ? '点击标记查看条件与来源' : '左右滑动，点标记看来源';
+      hint.textContent = pages.hidden ? '勾选型号进行对比，点标记看来源' : '左右滑动，点标记看来源';
       updatePages();
     }
 
@@ -221,66 +267,167 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
     next.addEventListener('click', () => viewport.scrollBy({ left: columnWidth * pageSize }));
     viewport.addEventListener('scroll', updatePages, { passive: true });
 
+    // Only canonical model IDs and column IDs from the rendered table go into links.
+    function comparisonUrl(shareMode = false) {
+      const url = new URL(location.href);
+      if (shareMode) {
+        url.search = '';
+        url.hash = '';
+      }
+      const ids = chosenIds();
+      const params = url.searchParams;
+      for (const name of ['compare', 'group', 'supports', 'view']) params.delete(name);
+      if (ids.length) {
+        params.set('compare', ids.join(','));
+        if (!shareMode && !selectedOnly) params.set('view', 'all');
+      }
+      if (!shareMode && support.value) params.set('supports', support.value);
+      if (activeGroup !== groups[0]) params.set('group', activeGroup.dataset.capabilityGroup!);
+      url.search = params.toString().replace(/%2C/g, ',');
+      return url.href;
+    }
+
+    function syncUrl() {
+      const url = new URL(comparisonUrl());
+      if (url.hash.startsWith('#model-') && document.getElementById(url.hash.slice(1))?.hidden) url.hash = '';
+      if (url.href !== location.href) history.replaceState(history.state, '', url.href);
+      currentSearch = location.search;
+      fallback.hidden = true;
+      shareLabel.textContent = '复制链接';
+    }
+
     function apply() {
-      const words = query.value.normalize('NFKC').trim().toLowerCase().split(/\s+/).filter(Boolean);
-      const checked = new Set(selection.filter((item) => item.checked).map((item) => item.dataset.selectModel));
+      const words = query.value.trim().split(/\s+/).map(normalize).filter(Boolean);
+      const checked = new Set(chosenIds());
       if (!checked.size) selectedOnly = false;
-      onlySelected.disabled = checked.size === 0;
+      tray.hidden = !checked.size;
+      for (const button of removeButtons) button.hidden = !checked.has(button.dataset.removeModel!);
       onlySelected.setAttribute('aria-pressed', String(selectedOnly));
       compareLabel.textContent = selectedOnly ? '显示全部' : '只看已选';
       selectedCount.textContent = String(checked.size);
+      selectedCount.hidden = selectedOnly;
       let shown = 0;
-      for (const row of rows) {
-        const selected = checked.has(row.dataset.capModel);
+      for (const { row, name, capabilities } of records) {
+        const selected = checked.has(row.dataset.capModel!);
         const matches = (!kind.value || row.dataset.kind === kind.value)
-          && words.every((word) => row.dataset.search?.includes(word));
+          && (!support.value || capabilities.has(support.value))
+          && words.every((word) => name.includes(word));
         row.classList.toggle('selected', selected);
         row.hidden = selectedOnly ? !selected : !matches;
         if (!row.hidden) shown++;
       }
       empty.hidden = shown > 0;
+      caption.textContent = selectedOnly ? '· 已选 ' + shown : shown === rows.length ? '· 勾选对比' : '· ' + shown + ' 个';
       count.textContent = `显示 ${shown} / ${rows.length} 个型号${checked.size ? ` · 已选 ${checked.size} 个` : ''}`;
+      syncUrl();
     }
 
     function showGroup(button: HTMLButtonElement) {
+      activeGroup = button;
       const visible = new Set(button.dataset.columns!.split(','));
+      if (support.value && !visible.has(support.value)) support.value = '';
       groups.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
-      columns.forEach((column) => { column.hidden = !visible.has(column.dataset.capColumn!); });
+      columns.forEach((column) => {
+        column.hidden = !visible.has(column.dataset.capColumn!);
+        column.classList.toggle('focus-column', column.dataset.capColumn === support.value);
+      });
       columnCount = visible.size;
-      viewport.scrollLeft = 0;
+      apply();
       fitColumns();
+      const position = Math.max(0, [...visible].indexOf(support.value));
+      viewport.scrollTo({ left: position * columnWidth, behavior: 'instant' });
+      updatePages();
     }
 
     function filterModels() {
       selectedOnly = false;
-      viewport.scrollTop = 0;
+      viewport.scrollTo({ top: 0, behavior: 'instant' });
       apply();
+    }
+
+    function filterSupport() {
+      selectedOnly = false;
+      const outsideGroup = support.value && !activeGroup.dataset.columns!.split(',').includes(support.value);
+      showGroup(outsideGroup ? groups[0] : activeGroup);
+      viewport.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function clearFilters() {
+      query.value = kind.value = support.value = '';
+      viewport.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function restore() {
+      const params = new URLSearchParams(location.search);
+      const ids = new Set(params.get('compare')?.split(','));
+      selection.forEach((box) => { box.checked = ids.has(box.dataset.selectModel!); });
+      selectedOnly = chosenIds().length > 0 && params.get('view') !== 'all';
+      clearFilters();
+      if (!selectedOnly) support.value = params.get('supports') || '';
+      const group = groups.find((item) => item.dataset.capabilityGroup === params.get('group'));
+      showGroup(group || groups[0]);
     }
 
     groups.forEach((button) => button.addEventListener('click', () => showGroup(button)));
     query.addEventListener('input', filterModels);
     kind.addEventListener('change', filterModels);
+    support.addEventListener('change', filterSupport);
     selection.forEach((box) => box.addEventListener('change', apply));
-    onlySelected.addEventListener('click', () => {
-      // A comparison includes selections made across different searches and model types.
-      query.value = '';
-      kind.value = '';
-      selectedOnly = !selectedOnly;
-      viewport.scrollTop = 0;
+    removeButtons.forEach((button, index) => button.addEventListener('click', () => {
+      selection[index].checked = false;
       apply();
-    });
-    reset.addEventListener('click', () => {
-      query.value = '';
-      kind.value = '';
+      const next = removeButtons.slice(index).find((item) => !item.hidden);
+      (next ?? removeButtons.find((item) => !item.hidden) ?? query).focus({ preventScroll: true });
+    }));
+    tray.querySelector('[data-clear-selection]')!.addEventListener('click', () => {
       selection.forEach((box) => { box.checked = false; });
       filterModels();
+      query.focus({ preventScroll: true });
+    });
+    let shareTimer: number;
+    share.addEventListener('click', async () => {
+      const href = comparisonUrl(true);
+      window.clearTimeout(shareTimer);
+      try {
+        await navigator.clipboard.writeText(href);
+        fallback.hidden = true;
+        shareLabel.textContent = '已复制';
+        shareTimer = window.setTimeout(() => { shareLabel.textContent = '复制链接'; }, 2200);
+      } catch {
+        fallback.hidden = false;
+        const field = fallback.querySelector('input')!;
+        field.value = href;
+        field.select();
+      }
+    });
+    onlySelected.addEventListener('click', () => {
+      // A comparison includes selections made across different searches and model types.
+      clearFilters();
+      selectedOnly = !selectedOnly;
+      showGroup(activeGroup);
+    });
+    reset.addEventListener('click', () => {
+      clearFilters();
+      selectedOnly = false;
       showGroup(groups[0]);
-      query.focus();
+      query.focus({ preventScroll: true });
+    });
+    document.querySelectorAll<HTMLAnchorElement>('[data-show-support]').forEach((anchor) => {
+      anchor.hidden = false;
+      anchor.addEventListener('click', (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        clearFilters();
+        support.value = anchor.dataset.showSupport!;
+        filterSupport();
+        location.hash = 'comparison-title';
+        matrix?.scrollIntoView({ block: 'start' });
+        support.focus({ preventScroll: true });
+      });
     });
     matrix.querySelector<HTMLElement>('[data-matrix-controls]')!.hidden = false;
     matrix.querySelectorAll<HTMLElement>('.model-select').forEach((label) => { label.hidden = false; });
-    apply();
-    fitColumns();
+    restore();
     if (typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(fitColumns);
       observer.observe(viewport);
@@ -299,9 +446,10 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
       const evidence = document.getElementById(anchor.hash.slice(1));
       if (!evidence || typeof dialog.showModal !== 'function') return;
       event.preventDefault();
-      title.textContent = evidence.dataset.modelName ?? '';
-      entry.textContent = evidence.dataset.entry ?? '';
-      note.textContent = evidence.dataset.modelNote ?? '';
+      const model = evidence.closest<HTMLElement>('.model-evidence')!;
+      title.textContent = model.dataset.modelName ?? '';
+      entry.textContent = model.dataset.entry ?? '';
+      note.textContent = model.dataset.modelNote ?? '';
       const copy = evidence.cloneNode(true) as HTMLElement;
       copy.removeAttribute('id');
       content.replaceChildren(copy);
@@ -320,9 +468,9 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
       if (!target) return;
       if (target.hasAttribute('data-cap-model')) {
         if (target.hidden) {
-          query.value = '';
-          kind.value = '';
-          filterModels();
+          clearFilters();
+          selectedOnly = false;
+          showGroup(groups[0]);
         }
         viewport.scrollTop = target.getBoundingClientRect().top - viewport.getBoundingClientRect().top
           + viewport.scrollTop - frozen.getBoundingClientRect().height - 1;
@@ -333,6 +481,9 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
       index.open = true;
       target.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
+    window.addEventListener('popstate', () => {
+      if (currentSearch !== location.search) restore();
+    });
     window.addEventListener('hashchange', revealEvidenceHash);
     revealEvidenceHash();
   }
@@ -341,6 +492,7 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
 <style>
   .comparison {
     position: relative;
+    scroll-margin-top: 16px;
     --model-width: 232px;
     --control-height: 38px;
     --column-width: 72px;
@@ -375,13 +527,25 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
     border-color: var(--text);
   }
   .short { display: none; }
-  .matrix-search { gap: 8px; min-width: 0; margin-left: auto; }
+  .matrix-search { gap: 8px; min-width: 0; margin-left: auto; max-width: 500px; }
   .search-field { position: relative; min-width: 0; flex: 1; }
   .search-field svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
   .matrix-controls .search-field input { display: block; cursor: text; width: 100%; min-width: 0; padding-left: 36px; }
   .search-field input::placeholder { color: var(--text-muted); }
   .matrix-controls select { padding: 0 6px 0 10px; }
+  .matrix-controls select:has(option:not([value=""]):checked) { color: var(--accent); border-color: var(--accent); }
   .matrix-controls [data-matrix-reset] { width: var(--control-height); flex: none; padding: 0; color: var(--text-muted); }
+  .selection, .selection-list, .selection-actions, .copy-fallback { display: flex; align-items: center; gap: 8px; }
+  .selection { margin-top: 12px; padding-block: 10px; border-block: 1px solid var(--border); flex-wrap: wrap; }
+  .selection-list { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; padding: 3px 0; }
+  .selection-list button { background: var(--bg-sunken); font-size: 13px; min-height: 32px; padding: 0 10px; border-color: transparent; border-radius: 20px; }
+  .selection-list button:hover { color: var(--accent); background: var(--accent-soft); }
+  .selection-list button:focus-visible { outline-offset: -2px; }
+  .selection-actions { flex: none; margin-left: auto; }
+  .selection-actions button { min-height: 36px; padding-inline: 12px; }
+  .selection-actions [data-clear-selection] { color: var(--text-muted); background: none; border-color: transparent; padding-inline: 6px; }
+  .copy-fallback { width: 100%; color: var(--text-muted); font-size: 13px; }
+  .copy-fallback input { flex: 1; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-raised); color: var(--text); }
   [data-selected-count] { font: 13px/1 var(--font-mono); }
   [data-only-selected]:enabled[aria-pressed="false"] { border-color: var(--text); }
   [data-only-selected]:enabled[aria-pressed="false"] [data-selected-count] { color: var(--accent); font-weight: 700; }
@@ -401,6 +565,10 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
   .status-product { --ink: #505597; --fill: #eaecfa; }
   .status-unsupported { --ink: #706f69; --fill: #f0efeb; }
   .status-unknown { --ink: #a6a49e; --fill: transparent; }
+  :global(html[data-theme="dark"]) .status-native { --ink: #a6dfbb; --fill: #243c34; }
+  :global(html[data-theme="dark"]) .status-tool { --ink: #ffc096; --fill: #4d3123; }
+  :global(html[data-theme="dark"]) .status-product { --ink: #bfc5fe; --fill: #343954; }
+  :global(html[data-theme="dark"]) .status-unsupported { --ink: #cccac2; --fill: #383936; }
   .mark { color: var(--ink); background: var(--fill); border-radius: 50%; padding: 4px; stroke-width: 2; }
   .matrix-key .mark { padding: 3px; }
   .status-unknown .mark { stroke-width: 1.4; }
@@ -447,6 +615,8 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
     white-space: nowrap;
   }
   .matrix-table thead th[data-cap-column] { min-width: var(--column-width); scroll-snap-align: none start; }
+  .matrix-table thead .focus-column { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
+  .matrix-table td.focus-column { background: color-mix(in srgb, var(--accent-soft) 35%, var(--bg-raised)); }
   .matrix-table thead a { display: block; padding-block: 12px; }
   .matrix-table thead a:is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
   .matrix-table thead .model-column { z-index: 3; }
@@ -465,7 +635,7 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
   .support-cell small { display: none; font-size: 13px; white-space: nowrap; }
   .show-labels .support-cell small { display: inline; }
   .support-cell:is(:hover, :focus-visible) { color: var(--ink); }
-  .support-cell:is(:hover, :focus-visible) .mark { color: white; background: var(--ink); }
+  .support-cell:is(:hover, :focus-visible) .mark { color: var(--bg-raised); background: var(--ink); }
   .matrix-empty { position: sticky; left: 0; text-align: center; padding: 24px 12px; margin: 0; font-size: 14px; color: var(--text-muted); }
   .matrix-foot { margin-top: 12px; gap: 4px 16px; }
   .matrix-foot p { margin: 0; }
@@ -512,7 +682,7 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
     .comparison { --model-width: 210px; }
     .matrix-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
     .matrix-groups { grid-area: 1 / 1 / 2 / -1; }
-    .matrix-search { width: 100%; margin: 0; }
+    .matrix-search { width: 100%; max-width: none; margin: 0; }
     .matrix-table thead th { font-size: 13px; }
     .matrix-key .short { display: inline; }
     .matrix-key .full { display: none; }
@@ -532,6 +702,11 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
     .matrix-controls { gap: 8px 4px; }
     .matrix-controls :is(select, button) { font-size: 13px; padding-inline: 7px; }
     .matrix-controls select { padding-inline: 5px 1px; }
+    .selection { gap: 6px; margin-top: 10px; padding-block: 6px 9px; }
+    .selection-list { flex-basis: 100%; }
+    .selection-actions { margin: 0; width: 100%; }
+    .selection-actions button { flex: 1; font-size: 13px; padding-inline: 6px; }
+    .selection-actions [data-clear-selection] { flex: none; }
     .matrix-controls .search-field input { font-size: 16px; padding-inline: 30px 4px; }
     .matrix-controls .search-field input::placeholder { font-size: 13px; }
     .search-field svg { left: 8px; width: 15px; }
@@ -550,6 +725,8 @@ const statuses = Object.keys(legend) as (keyof typeof legend)[];
   @media (max-width: 380px) {
     .matrix-controls :is(button, select) { padding-inline: 4px; gap: 4px; }
     .matrix-controls .search-field input { padding-inline: 6px 1px; }
+    .matrix-controls select { padding-inline: 2px 0; font-size: 12px; }
+    .matrix-controls .search-field input::placeholder { font-size: 12px; }
     .search-field svg { display: none; }
     .matrix-key > span { gap: 1px; }
     .matrix-key .mark { width: 16px; height: 16px; }

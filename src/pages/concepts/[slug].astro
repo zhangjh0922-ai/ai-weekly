@@ -21,7 +21,7 @@ const toc = headings.filter((h) => h.depth === 2);
 const showEnglish = !d.title.toLowerCase().includes(d.english.toLowerCase());
 ---
 
-<BaseLayout title={`${d.title}是什么？ · 概念指南`} description={d.summary} wide>
+<BaseLayout title={`${d.title}是什么？ · 概念指南`} description={d.summary} glossaryBody={entry.body} wide>
   <article class="reader reader--indexed" id="reader-top">
     <header class="reader-head">
       <div class="reader-trail">

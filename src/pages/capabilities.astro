@@ -47,7 +47,10 @@ const modelCount = generalModels.length + specialistModels.length;
             <ol class="process" aria-label={`${cap.label}的基本流程`}>
               {cap.steps.map((step) => <li>{step}</li>)}
             </ol>
-            <a href={link(`/concepts/${cap.concept}`)}>相关概念 →</a>
+            <div class="function-links">
+              <a href={link('/capabilities?supports=' + cap.id)} data-show-support={cap.id} hidden>查看支持{cap.label}的型号 ↑</a>
+              <a href={link(`/concepts/${cap.concept}`)}>相关概念 →</a>
+            </div>
           </div>
           <div class="example">
             <h3>使用示例</h3>
@@ -156,6 +159,9 @@ const modelCount = generalModels.length + specialistModels.length;
   .function-body { padding: 2px 4px 28px 46px; }
   .function-body p, .recording-copy p, .recording-notes h4 { margin: 0; }
   .function-body a { display: inline-block; font-size: 14px; color: var(--editorial-green); }
+  .function-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  .function-links [hidden] { display: none; }
+  .function-links [data-show-support] { color: var(--accent); font-weight: 600; }
   .function-body a:hover, .atlas-end a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .process { padding: 0; list-style: none; margin: 18px 0; counter-reset: steps; }
   .process li { font-size: 14px; margin-block: 6px; counter-increment: steps; }

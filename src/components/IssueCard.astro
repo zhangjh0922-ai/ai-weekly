@@ -1,5 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import IssueCover from './IssueCover.astro';
+import { readingMinutes, coverage } from '../lib/reading';
 import { link, formatDate, isoDate } from '../lib/utils';
 
 interface Props {
@@ -25,16 +27,18 @@ const haystack = filterable
   data-tags={filterable ? d.tags.join('|') : undefined}
   data-search={haystack}
 >
+  <a href={href} class="mini-cover" aria-hidden="true" tabindex="-1"><IssueCover issue={issue} /></a>
   <div class="issue-card__index">
     <strong>第 {String(d.issue).padStart(2, '0')} 期</strong>
     <time datetime={isoDate(d.date)}>{formatDate(d.date)}</time>
+    <span>约 {readingMinutes(issue.body)} 分钟</span>
   </div>
   <div class="issue-card__content">
   <a href={href}>
-    <h2>{d.title} <span aria-hidden="true">↗</span></h2>
+    <h2>{d.title} <span aria-hidden="true">→</span></h2>
   </a>
-  <p class="issue-card__range">覆盖 {d.range}{d.draft && ' · 草稿'}</p>
-  <p>{d.summary}</p>
+  <p class="issue-card__range">覆盖 {coverage(d.range, d.date)}{d.draft && ' · 草稿'}</p>
+  <p>{d.homeSummary || d.summary}</p>
 
   {
     showHighlights && d.highlights.length > 0 && (

@@ -1,5 +1,6 @@
 ---
 import { SITE, NAV } from '../consts';
+import GlossaryPreview from '../components/GlossaryPreview.astro';
 import SiteSearch from '../components/SiteSearch.astro';
 import { link } from '../lib/utils';
 import '../styles/global.css';
@@ -9,6 +10,7 @@ import '../styles/content-pages.css';
 interface Props {
   title?: string;
   cover?: string;
+  glossaryBody?: string;
   description?: string;
   /** 用宽版容器（模型时间线、往期列表） */
   wide?: boolean;
@@ -34,6 +36,16 @@ const seg = '/' + (path.split('/').filter(Boolean)[0] ?? '');
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf9f6" />
+    <script is:inline>
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem('weekly:theme'); } catch {}
+        const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name=theme-color]').content = dark ? '#15171b' : '#faf9f6';
+      })();
+    </script>
     <title>{pageTitle}</title>
     <meta name="description" content={pageDesc} />
     <link rel="canonical" href={canonical} />
@@ -41,7 +53,7 @@ const seg = '/' + (path.split('/').filter(Boolean)[0] ?? '');
     <link rel="sitemap" href={link('/sitemap-index.xml')} />
     <meta name="generator" content={Astro.generator} />
 
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={/^\/(issues|concepts)\/.+/.test(path) ? 'article' : 'website'} />
     <meta property="og:site_name" content={`${SITE.title} · ${SITE.org}`} />
     <meta property="og:title" content={title ?? SITE.title} />
     <meta property="og:description" content={pageDesc} />
@@ -69,6 +81,12 @@ const seg = '/' + (path.split('/').filter(Boolean)[0] ?? '');
         </nav>
         <div class="header-actions">
           <SiteSearch />
+          <button type="button" id="theme-switch" title="切换外观" aria-label="深色模式" aria-pressed="false" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="moon" d="M20.8 13.1A9 9 0 1 1 10.9 3.2a7 7 0 0 0 9.9 9.9Z"/>
+              <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
+            </svg>
+          </button>
           <a class="rss-link" href={link('/rss.xml')} aria-label="RSS 订阅">
             <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
               <path d="M3 3a14 14 0 0 1 14 14M3 9a8 8 0 0 1 8 8"/><circle cx="4" cy="16" r="1.8" fill="currentColor" stroke="none"/>
@@ -95,6 +113,7 @@ const seg = '/' + (path.split('/').filter(Boolean)[0] ?? '');
         <slot />
       </div>
     </main>
+    {(seg === '/models' || Astro.props.glossaryBody?.includes('(concept:')) && <GlossaryPreview body={Astro.props.glossaryBody} />}
     <footer class="site-footer">
       <div class="wrap wrap-wide">
         <div><b>{SITE.org}</b><span>内容 CC BY 4.0 · 代码 MIT</span></div>
@@ -110,6 +129,28 @@ const seg = '/' + (path.split('/').filter(Boolean)[0] ?? '');
 </html>
 
 <script>
+  const toggle = document.querySelector<HTMLButtonElement>('#theme-switch')!;
+  const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+  function displayTheme(dark: boolean) {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = dark ? '#15171b' : '#faf9f6';
+    toggle.setAttribute('aria-pressed', String(dark));
+    toggle.title = dark ? '切换到浅色模式' : '切换到深色模式';
+  }
+  displayTheme(document.documentElement.dataset.theme === 'dark');
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => {
+    displayTheme(document.documentElement.dataset.theme !== 'dark');
+    try { localStorage.setItem('weekly:theme', document.documentElement.dataset.theme!); } catch {}
+  });
+  scheme.addEventListener('change', () => {
+    try { if (localStorage.getItem('weekly:theme')) return; } catch {}
+    displayTheme(scheme.matches);
+  });
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'weekly:theme') displayTheme(e.newValue ? e.newValue === 'dark' : scheme.matches);
+  });
+
   const menu = document.querySelector<HTMLButtonElement>('#nav-toggle')!;
   const bar = document.querySelector<HTMLElement>('.masthead')!;
   const nav = document.getElementById('main-nav')!;

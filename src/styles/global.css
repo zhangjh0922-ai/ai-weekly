@@ -19,6 +19,26 @@
   color-scheme: light;
 }
 
+html[data-theme=dark] {
+  --bg: #15171b;
+  --bg-raised: #1e2127;
+  --bg-sunken: #252930;
+  --border: #34383e;
+  --border-strong: #50545c;
+  --text: #f3f2ed;
+  --text-muted: #c1c2c6;
+  --text-faint: #a1a6af;
+  --accent: #ff9771;
+  --signal: #ff6635;
+  --accent-soft: #402a23;
+  --accent-border: #a96149;
+  --editorial-green: #86d8b5;
+  color-scheme: dark;
+}
+
+html:has(dialog[open]) { overflow: hidden; }
+@media (pointer: fine) and (min-width: 900px) { html { scrollbar-gutter: stable; } }
+html[data-theme=dark] .astro-code span { color: var(--shiki-dark) !important; }
 [hidden] { display: none !important; }
 button, input, select { font: inherit; color: inherit; }
 button, select { cursor: pointer; }

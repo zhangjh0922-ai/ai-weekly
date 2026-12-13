@@ -2,15 +2,15 @@ import { getCollection } from 'astro:content';
 import { timeline } from '../lib/model-timeline';
 import { capabilityGuides } from '../data/capability-guide';
 import { isoDate, link } from '../lib/utils';
+import type { SearchEntry } from '../lib/search';
 
-export interface SearchEntry {
-  kind: '模型' | '概念' | '周报' | '功能';
-  title: string;
-  detail: string;
-  href: string;
-  aliases?: string[];
-  keywords?: string;
-}
+const alternateNames: Record<string, string[]> = {
+  image: ['生图', '文生图', '绘图'], vision: ['识图', '读图'],
+  'video-in': ['看视频', '录屏分析'], video: ['文生视频', '图生视频'],
+  'audio-in': ['录音转写', '语音识别', 'ASR'], 'audio-out': ['语音合成', 'TTS'],
+  browser: ['操作网页', '浏览器操作'], computer: ['操作电脑', '桌面操作'],
+  files: ['文档编辑', '办公'], code: ['写代码'], search: ['联网搜索'],
+};
 
 export async function GET() {
   const [models, concepts, issues] = await Promise.all([
@@ -27,7 +27,7 @@ export async function GET() {
       title: `第 ${data.issue} 期 · ${data.title}`,
       detail: [isoDate(data.date), ...data.tags].join(' · '),
       href: link(`/issues/${id}`),
-      aliases: [id, `第${String(data.issue).padStart(2, '0')}期`],
+      aliases: [id, `第${data.issue}期`, `第${String(data.issue).padStart(2, '0')}期`, `${data.issue}期`],
       keywords: [data.range, data.summary, ...data.highlights].join(' '),
     });
   }
@@ -47,18 +47,19 @@ export async function GET() {
       title: guide.label,
       detail: guide.title,
       href: link(`/capabilities#${guide.id}`),
-      aliases: [guide.id, guide.english],
+      aliases: [guide.id, guide.english, ...(alternateNames[guide.id] ?? [])],
       keywords: [guide.summary, guide.example, ...guide.steps].join(' '),
     });
   }
   for (const { data, label } of timeline(models)) {
+    const pricing = data.changes.some((line) => /定价|价格|美元|计费/.test(line));
     entries.push({
       kind: '模型',
       title: label ? data.name + ' · ' + label : data.name,
       detail: `${data.org} · ${data.date}`,
       href: link(`/models#${data.id}`),
       aliases: [data.id],
-      keywords: [...data.tags, data.note].join(' '),
+      keywords: [...data.tags, data.note, ...(pricing ? ['价格 定价 费用'] : [])].join(' '),
     });
   }
   return Response.json(entries);

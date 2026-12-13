@@ -353,6 +353,7 @@ Astro 组件中的术语可用 `<ConceptLink id="parameters">参数量</ConceptL
 | --- | --- |
 | `npm run dev` | 本地开发 |
 | `npm run build` | 构建到 `dist/` |
+| `npm run verify` | 构建后检查站内链接、章节、搜索结果和模型对比入口。检查其他构建目录用 `npm run verify -- 目录`，保持 `BASE_PATH` 与构建时一致 |
 | `npm run preview` | 预览构建产物 |
 | `npm run check` | 类型检查 |
 | `npm run collect` | 采集候选条目 |

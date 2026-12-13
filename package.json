@@ -9,6 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "verify": "node scripts/verify-site.mjs",
     "collect": "node scripts/collect.mjs",
     "draft": "node scripts/draft.mjs",
     "weekly": "node scripts/collect.mjs && node scripts/draft.mjs",
@@ -30,6 +31,7 @@
     "@astrojs/check": "^0.9.10",
     "rss-parser": "^3.13.0",
     "typescript": "^6.0.3",
+    "ultrahtml": "^1.7.0",
     "undici": "^8.10.1",
     "zod": "^4.5.4"
   }

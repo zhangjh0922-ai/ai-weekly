@@ -53,42 +53,56 @@ const concepts = (await getCollection('concepts')).sort((a, b) =>
   </div>
 
   <p class="concept-count" id="concept-count" role="status" aria-live="polite"></p>
-  <ul class="concept-list">
-    {concepts.map(({ id, data }) => (
+  {categories.map((category) => (
+    <section data-concept-group>
+    <h2 class="concept-category">{category} <span>{concepts.filter(c => c.data.category === category).length}</span></h2>
+    <ul class="concept-list">
+    {concepts.filter(c => c.data.category === category).map(({ id, data }) => (
       <li data-concept-card data-category={data.category} data-search={[data.title, data.english, ...data.aliases, data.summary, data.category].join(' ').normalize('NFKC').toLowerCase()}>
         <a class="concept-card" href={link(`/concepts/${id}`)}>
-          <span class="tag">{data.category}</span>
-          <h2>{data.title}<span aria-hidden="true">→</span></h2>
-          <p class="concept-english" lang="en">{data.english}</p>
+          <h3>{data.title}<span aria-hidden="true">→</span></h3>
+          {!data.title.toLowerCase().includes(data.english.toLowerCase()) && <p class="concept-english" lang="en">{data.english}</p>}
           <p>{data.summary}</p>
         </a>
       </li>
     ))}
-  </ul>
+    </ul>
+    </section>
+  ))}
   <p class="empty-note" id="concept-empty" hidden>没有找到匹配的概念，可以换个关键词，或清空筛选。</p>
   </div>
 </BaseLayout>
 
 <script>
+  import { simplify, keywords, saveFilters, restoreFilters } from '../../lib/catalogue';
   const query = document.querySelector<HTMLInputElement>('#concept-query')!;
   const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip[data-category]')];
   const cards = [...document.querySelectorAll<HTMLElement>('[data-concept-card]')];
   const count = document.getElementById('concept-count')!;
   const empty = document.getElementById('concept-empty')!;
   const reset = document.getElementById('concept-reset')!;
-  let category = '';
+  const groups = document.querySelectorAll<HTMLElement>('[data-concept-group]');
+  const requested = new URLSearchParams(location.search).get('category');
+  let category = chips.find(c => c.dataset.category === requested)?.dataset.category ?? '';
+  restoreFilters({ q: query });
   query.parentElement!.hidden = false;
 
   function apply() {
-    const words = query.value.normalize('NFKC').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const words = keywords(query.value);
     let shown = 0;
     for (const card of cards) {
       card.hidden = !((!category || card.dataset.category === category)
-        && words.every((word) => card.dataset.search?.includes(word)));
+        && words.every((word) => simplify(card.dataset.search ?? '').includes(word)));
       if (!card.hidden) shown++;
     }
+    groups.forEach(group => {
+      const n = group.querySelectorAll('[data-concept-card]:not([hidden])').length;
+      group.hidden = n === 0;
+      group.querySelector('h2 span')!.textContent = String(n);
+    });
+    saveFilters({ q: query.value, category });
     for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.category === category));
-    count.textContent = words.length || category ? `找到 ${shown} 个概念` : `共 ${shown} 个概念`;
+    count.textContent = words.length || category ? `找到 ${shown} 个概念` : '';
     empty.hidden = shown > 0;
     reset.hidden = !query.value && !category;
   }

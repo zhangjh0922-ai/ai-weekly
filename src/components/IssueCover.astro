@@ -1,0 +1,34 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { link } from '../lib/utils';
+
+const { issue } = Astro.props as { issue: CollectionEntry<'issues'> };
+const { issue: number, homeCover } = issue.data;
+const art = homeCover && (['soundwave', 'horizon'].includes(homeCover) ? homeCover + '-small' : homeCover);
+const papers = [
+  ['#234344', '#ffc48c', '#ff6e49'],
+  ['#e1c1e9', '#262554', '#ff6436'],
+  ['#ffda70', '#8b3215', '#ec5223'],
+  ['#e95b34', '#ffe1ae', '#202d58'],
+  ['#263b76', '#99cde2', '#ffc464'],
+];
+const [paper, ink, sun] = papers[(number - 1) % papers.length];
+const lines = Array.from({ length: 29 }, (_, i) => i);
+---
+{art ? (
+  <img src={link('/art/' + art + '.webp')} loading="lazy" width="400" height="260" alt="" />
+) : (
+  <svg aria-hidden="true" viewBox="0 0 240 156" role="presentation" preserveAspectRatio="xMidYMid slice">
+    <rect width="240" height="156" fill={paper}/>
+    <circle cx={number % 2 ? 167 : 75} cy="58" r="32" fill={sun}/>
+    <g stroke={ink} fill="none" stroke-width="1.2">
+      {lines.map(i => (
+        <path d={`M-4 ${90+22*Math.sin(number+i/15)+i*2.9} C60 ${-148+number*52+i*5}, 157 ${253-number*45+i*1.5}, 244 ${(number*22+i*4)%300}`} />
+      ))}
+    </g>
+  </svg>
+)}
+<style>
+  img, svg { width: 100%; display: block; aspect-ratio: 240 / 156; height: auto; object-fit: cover; transition: transform .25s ease; }
+  :global(.issue-card:hover .mini-cover) :is(img, svg) { transform: scale(1.035); }
+</style>

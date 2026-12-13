@@ -1,6 +1,6 @@
 ---
 import { link } from '../lib/utils';
-import type { SearchEntry } from '../pages/search-index.json';
+import type { SearchEntry } from '../lib/search';
 
 const shortcuts: SearchEntry[] = [
   { kind: '周报', title: '往期周报', detail: '按期号和主题回看更新', href: link('/issues') },
@@ -17,12 +17,12 @@ const shortcuts: SearchEntry[] = [
   </svg>
 </button>
 
-<dialog id="site-search" aria-label="站内搜索" data-index={link('/search-index.json')} data-shortcuts={JSON.stringify(shortcuts)}>
+<dialog id="site-search" aria-label="站内搜索" data-index={link('/search-index.json')} data-sections={link('/search-sections.json')} data-shortcuts={JSON.stringify(shortcuts)}>
   <div class="search-field">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
       <circle cx="10.5" cy="10.5" r="7.25" /><path d="m16 16 5 5" />
     </svg>
-    <input type="search" aria-label="搜索模型、概念、周报和功能" placeholder="搜索模型、概念、周报和功能"
+    <input type="search" aria-label="搜索模型、概念、周报和功能" placeholder="搜模型、功能、概念或周报正文" maxlength="100"
       role="combobox" aria-controls="search-results" aria-autocomplete="list" aria-expanded="false"
       autocomplete="off" spellcheck="false" enterkeyhint="go" autofocus />
     <button type="button" class="search-close" aria-label="关闭搜索">
@@ -30,6 +30,11 @@ const shortcuts: SearchEntry[] = [
         <path d="M6 6l12 12M6 18 18 6" />
       </svg>
     </button>
+  </div>
+  <div class="search-filters" role="group" aria-label="按栏目筛选" hidden>
+    {['全部', '模型', '功能', '概念', '周报'].map((kind) =>
+      <button type="button" data-kind={kind} aria-pressed={kind === '全部'}>{kind}</button>
+    )}
   </div>
   <div class="search-summary">
     <span role="status" aria-live="polite"></span>
@@ -48,58 +53,13 @@ const shortcuts: SearchEntry[] = [
   <div class="search-keys" aria-hidden="true">
     <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
     <span><kbd>Enter</kbd> 打开</span>
+    <span><kbd>Ctrl</kbd> + <kbd>↵</kbd> 新标签页</span>
     <span><kbd>Esc</kbd> 关闭</span>
-    <span><kbd class="search-modifier">Ctrl K</kbd> 或 <kbd>/</kbd> 搜索</span>
   </div>
 </dialog>
 
 <script>
-  import type { SearchEntry } from '../pages/search-index.json';
-
-  // 统一全角字符、大小写及型号中常见的连字符和分隔符。
-  const normalize = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-
-  function prepare(entry: SearchEntry) {
-    return {
-      entry,
-      title: normalize(entry.title),
-      aliases: (entry.aliases ?? []).map(normalize),
-      detail: normalize(entry.detail),
-      keywords: normalize(entry.keywords ?? ''),
-    };
-  }
-
-  // 允许名称中跳过少量字符，如用 kimi31 找到 Kimi K3.1。
-  function fuzzy(name: string, term: string) {
-    if (term.length < 4 || term.length > name.length) return false;
-    const start = name.indexOf(term[0]);
-    if (start === -1) return false;
-    let pos = start;
-    for (const char of term) {
-      const next = name.indexOf(char, pos);
-      if (next === -1) return false;
-      pos = next + 1;
-    }
-    return pos - start <= term.length + 3;
-  }
-
-  function score(item: ReturnType<typeof prepare>, terms: string[]) {
-    const query = terms.join('');
-    if (item.title === query) return 100;
-    if (item.aliases.includes(query)) return 95;
-    if (item.title.startsWith(query)) return 85;
-    let total = 0;
-    for (const term of terms) {
-      if (item.title.startsWith(term)) total += 80;
-      else if (item.title.includes(term)) total += 70;
-      else if (item.aliases.some((name) => name.includes(term))) total += 60;
-      else if (item.detail.includes(term)) total += 45;
-      else if (item.keywords.includes(term) || item.entry.kind === term) total += 20;
-      else if (fuzzy(item.title, term) || item.aliases.some((name) => fuzzy(name, term))) total += 10;
-      else return 0;
-    }
-    return total / terms.length;
-  }
+  import { excerpt, prepare, queryTerms, search, type SearchEntry } from '../lib/search';
 
   const trigger = document.querySelector<HTMLButtonElement>('.site-search-trigger')!;
   const dialog = document.querySelector<HTMLDialogElement>('#site-search')!;
@@ -109,10 +69,18 @@ const shortcuts: SearchEntry[] = [
   const list = dialog.querySelector<HTMLElement>('#search-results')!;
   const template = dialog.querySelector('template')!.content.firstElementChild!;
   const shortcuts: SearchEntry[] = JSON.parse(dialog.dataset.shortcuts!);
-  let index: ReturnType<typeof prepare>[] | undefined;
-  let loading = false;
+  const filters = dialog.querySelector<HTMLElement>('.search-filters')!;
+  const buttons = [...filters.querySelectorAll('button')];
+  const quickLinks = shortcuts.map((entry) => prepare(entry));
+  const sources = {
+    index: { url: dialog.dataset.index!, items: quickLinks, state: 'idle' },
+    sections: { url: dialog.dataset.sections!, items: [] as typeof quickLinks, state: 'idle' },
+  };
   let options: HTMLAnchorElement[] = [];
   let selected = -1;
+  let moved = false;
+  let kind = '全部';
+  let activeQuery = queryTerms('');
 
   function select(next: number, scroll = false) {
     options[selected]?.setAttribute('aria-selected', 'false');
@@ -127,8 +95,19 @@ const shortcuts: SearchEntry[] = [
     if (scroll) option.scrollIntoView({ block: 'nearest' });
   }
 
-  function show(entries: SearchEntry[], message: string) {
+  function highlight(node: Element, text: string, max?: number) {
+    const [before, match, after] = excerpt(text, activeQuery, max);
+    node.textContent = before;
+    if (!match) return;
+    const mark = document.createElement('mark');
+    mark.textContent = match;
+    node.append(mark, after);
+  }
+
+  function show(entries: SearchEntry[], message: string, preserve = false) {
     status.textContent = message;
+    if (!preserve) moved = false;
+    const previous = moved ? options[selected]?.href : undefined;
     options = entries.map((entry, i) => {
       const row = document.importNode(template, true) as HTMLAnchorElement;
       row.id = `search-result-${i}`;
@@ -137,63 +116,93 @@ const shortcuts: SearchEntry[] = [
         row.href = row.hash;
       }
       row.querySelector('.search-kind')!.textContent = entry.kind;
-      row.querySelector('strong')!.textContent = entry.title;
-      row.querySelector('.search-copy span')!.textContent = entry.detail;
-      row.addEventListener('pointermove', () => {
-        if (selected !== i) select(i);
+      highlight(row.querySelector('strong')!, entry.title);
+      highlight(row.querySelector('.search-copy span')!, entry.detail, 54);
+      row.addEventListener('pointermove', (event) => {
+        if (event.pointerType === 'mouse' && selected !== i) {
+          moved = true;
+          select(i);
+        }
       });
       return row;
     });
     list.replaceChildren(...options);
     list.scrollTop = 0;
     input.setAttribute('aria-expanded', String(options.length > 0));
-    select(options.length ? 0 : -1);
+    const retained = previous ? options.findIndex((option) => option.href === previous) : -1;
+    select(retained >= 0 ? retained : options.length ? 0 : -1, retained >= 0);
   }
 
-  function update() {
-    const query = input.value.trim();
-    if (!retry.hidden) return show(shortcuts, '搜索加载失败，可直接浏览以下栏目');
-    if (!query) return show(shortcuts, '快捷访问');
-    if (!index) return show([], '正在搜索…');
-    const terms = query.split(/\s+/).map(normalize).filter(Boolean);
-    const hits = terms.length ? index
-      .map((item) => ({ entry: item.entry, score: score(item, terms) }))
-      .filter((item) => item.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((item) => item.entry) : [];
-    show(hits, hits.length ? `找到 ${hits.length} 条结果` : '没有匹配的内容，试试更短的关键词。');
+  function update(preserve = false) {
+    activeQuery = queryTerms(input.value);
+    const searching = !!activeQuery.full;
+    filters.hidden = !searching;
+    const active = searching ? Object.values(sources) : [sources.index];
+    retry.hidden = !active.some((s) => s.state === 'error');
+    if (!searching) {
+      kind = '全部';
+      return show(shortcuts, retry.hidden ? '快捷访问' : '搜索暂时不可用，可直接浏览栏目');
+    }
+    if (sources.sections.state === 'idle') void load('sections');
+    const hits = search([...sources.index.items, ...sources.sections.items], activeQuery);
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(kind === button.dataset.kind));
+    }
+    const visible = kind === '全部' ? hits : hits.filter((item) => item.kind === kind);
+    const pending = active.some((s) => s.state === 'loading');
+    const message = visible.length
+      ? `找到 ${visible.length} 条结果`
+      : pending ? '正在搜索…' : hits.length ? '这个栏目内没有匹配的结果，试试「全部」。' : '没有匹配的内容，试试更短的关键词。';
+    show(visible, !retry.hidden ? '部分内容加载失败，可重试' : message, preserve);
   }
 
-  async function loadIndex() {
-    if (index || loading) return;
-    loading = true;
-    retry.hidden = true;
-    update();
+  async function load(key: keyof typeof sources) {
+    const source = sources[key];
+    if (source.state === 'ready' || source.state === 'loading') return;
+    source.state = 'loading';
     try {
-      const response = await fetch(dialog.dataset.index!);
+      const response = await fetch(source.url);
       if (!response.ok) throw new Error(String(response.status));
       const entries: SearchEntry[] = await response.json();
-      index = [...shortcuts, ...entries].map(prepare);
+      const prepared = entries.map((entry) => prepare(entry, key === 'sections'));
+      source.items = key === 'index' ? [...quickLinks, ...prepared] : prepared;
+      source.state = 'ready';
     } catch {
-      retry.hidden = false;
-    } finally {
-      loading = false;
-      if (dialog.open && (!index || input.value.trim())) update();
+      source.state = 'error';
     }
+    if (dialog.open && (input.value.trim() || source.state === 'error')) update(true);
+  }
+
+  function sizeDialog() {
+    if (!dialog.open || !window.visualViewport) return;
+    dialog.style.setProperty('--viewport', window.visualViewport.height + 'px');
+    dialog.style.setProperty('--offset', window.visualViewport.offsetTop + 'px');
   }
 
   function openSearch() {
     input.value = '';
     dialog.showModal();
     input.focus();
-    if (index || loading) update();
-    else void loadIndex();
+    sizeDialog();
+    void load('index');
+    update();
   }
 
+  window.visualViewport?.addEventListener('resize', sizeDialog);
+  window.visualViewport?.addEventListener('scroll', sizeDialog);
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      kind = button.dataset.kind!;
+      update();
+      input.focus({ preventScroll: true });
+    });
+  }
   trigger.addEventListener('click', openSearch);
   retry.addEventListener('click', () => {
     input.focus();
-    void loadIndex();
+    void load('index');
+    if (input.value.trim()) void load('sections');
+    update();
   });
   dialog.querySelector('.search-close')!.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (event) => {
@@ -205,29 +214,35 @@ const shortcuts: SearchEntry[] = [
   list.addEventListener('click', (event) => {
     const link = event.target instanceof Element && event.target.closest('a');
     if (!link) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     dialog.close();
     if (link.getAttribute('href')?.startsWith('#')) {
-      const target = document.getElementById(link.hash.slice(1));
+      const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
       if (target instanceof HTMLDetailsElement) target.open = true;
     }
   });
-  input.addEventListener('input', update);
+  input.addEventListener('input', (event) => {
+    if (!(event instanceof InputEvent && event.isComposing)) update();
+  });
+  input.addEventListener('compositionend', () => update());
   input.addEventListener('keydown', (event) => {
-    if (event.isComposing) return;
+    if (event.isComposing || event.key === 'Process') return;
     if (event.key === 'Escape') {
       event.preventDefault();
       dialog.close();
     } else if (options.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
+      moved = true;
       const delta = event.key === 'ArrowDown' ? 1 : -1;
       select((selected + delta + options.length) % options.length, true);
     } else if (event.key === 'Enter' && options[selected]) {
       event.preventDefault();
-      options[selected].click();
+      if (event.ctrlKey || event.metaKey) window.open(options[selected].href, '_blank', 'noopener');
+      else options[selected].click();
     }
   });
   if (/Mac|iPhone|iPad/.test(navigator.platform)) {
-    dialog.querySelector('.search-modifier')!.textContent = '⌘ K';
+    dialog.querySelector('.search-keys span:nth-child(3) kbd')!.textContent = '⌘';
   }
   if (typeof dialog.showModal === 'function') {
     trigger.hidden = false;
@@ -259,7 +274,7 @@ const shortcuts: SearchEntry[] = [
   .site-search-trigger:hover, .search-close:hover { background: var(--bg-sunken); }
   :global(html:has(#site-search[open])) { overflow: hidden; }
   #site-search {
-    width: min(600px, 100% - 28px);
+    width: min(640px, 100% - 28px);
     max-width: none;
     max-height: 76dvh;
     margin: 12dvh auto auto;
@@ -276,6 +291,7 @@ const shortcuts: SearchEntry[] = [
   #site-search[open] { display: flex; flex-direction: column; }
   #site-search::backdrop { background: rgb(28 27 25 / 36%); }
   .search-field, .search-summary, .search-keys { display: flex; align-items: center; gap: 12px; }
+  .search-field, .search-filters, .search-keys, .search-summary { flex: none; }
   .search-field { padding: 10px 10px 10px 20px; border-bottom: 1px solid var(--border); }
   .search-field > svg { color: var(--accent); flex: none; }
   .search-field input {
@@ -291,7 +307,14 @@ const shortcuts: SearchEntry[] = [
     font-size: 16px;
   }
   .search-field input::placeholder { color: var(--text-muted); }
-  .search-summary { justify-content: space-between; color: var(--text-muted); padding: 15px 20px 8px; }
+  .search-filters { display: flex; gap: 4px; padding: 12px 16px 0; }
+  .search-filters button {
+    font-size: 14px; background: transparent; color: var(--text-muted);
+    padding: 5px 13px; border-radius: 99px; border: 0; min-height: 32px;
+  }
+  .search-filters button:hover { background: var(--bg-sunken); }
+  .search-filters button[aria-pressed=true] { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .search-summary { justify-content: space-between; font-size: 13px; color: var(--text-muted); padding: 12px 20px 6px; }
   .search-retry { font: inherit; color: var(--text); border: 0; background: none; cursor: pointer; text-decoration: underline; flex: none; }
   #search-results { overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 8px; }
   .search-row {
@@ -303,12 +326,13 @@ const shortcuts: SearchEntry[] = [
     color: var(--text);
     text-decoration: none;
   }
-  .search-row[aria-selected="true"] { color: var(--text); background: var(--accent-soft); }
+  .search-row[aria-selected="true"] { color: var(--text); background: var(--bg-sunken); }
   .search-row svg { flex: none; color: var(--accent); opacity: 0; }
   .search-row[aria-selected="true"] svg { opacity: 1; }
-  .search-kind { flex: none; color: var(--text-muted); }
+  .search-kind { flex: none; font-size: 12px; padding: 2px 6px; border-radius: 5px; color: var(--text-muted); border: 1px solid var(--border); }
   .search-copy { flex: 1; min-width: 0; }
-  .search-copy strong, .search-copy span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .search-copy strong, .search-copy span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .search-copy :global(mark) { background: transparent; color: var(--accent); font-weight: 650; }
   .search-copy strong { font-size: 15px; font-weight: 600; }
   .search-copy span { color: var(--text-muted); margin-top: 2px; }
   .search-keys { border-top: 1px solid var(--border); padding: 12px 20px; color: var(--text-muted); background: var(--bg); }
@@ -316,10 +340,14 @@ const shortcuts: SearchEntry[] = [
   .search-keys kbd { font: 12px var(--font-mono); padding: 2px 5px; border: 1px solid var(--border-strong); border-radius: 4px; }
   .search-keys kbd + kbd { margin-left: 3px; }
   @media (max-width: 540px), (max-height: 540px) {
-    #site-search { margin-top: 4dvh; max-height: 70dvh; }
+    #site-search { margin-top: calc(var(--offset, 0px) + 10px); max-height: calc(var(--viewport, 100dvh) - 20px); }
+    .search-filters { padding: 6px 8px 0; gap: 0; }
+    .search-filters button { flex: 1; padding-inline: 0; min-height: 36px; }
+    .search-row svg { display: none; }
     .search-keys { display: none; }
     .search-field { gap: 8px; padding: 8px 5px 8px 14px; }
     .search-summary { padding-inline: 15px; }
-    .search-row { gap: 12px; padding-inline: 8px; }
+    .search-row { gap: 8px; padding: 10px 8px; }
+    .search-copy span { font-size: 13px; }
   }
 </style>

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ActivityChart from '../components/ActivityChart.astro';
 import ModelDetail from '../components/ModelDetail.astro';
 import { generalModels } from '../data/capability-general';
 import { specialistModels } from '../data/capability-specialists';
@@ -12,20 +13,32 @@ const [releases, issues] = await Promise.all([
   getCollection('models'),
   getCollection('issues', ({ data }) => !data.draft),
 ]);
-const models = timeline(releases);
+// Keep editorial order for same-day releases, including featured models.
+const featured = new Set(issues.flatMap(i => i.data.featuredModels));
+const models = timeline(releases).sort((a, b) =>
+  b.data.date.localeCompare(a.data.date) || Number(featured.has(b.id)) - Number(featured.has(a.id)),
+);
+const followups = new Map<string, typeof models>();
+for (const record of models) {
+  if (!record.originalId) continue;
+  const items = followups.get(record.originalId) ?? [];
+  items.push(record);
+  followups.set(record.originalId, items);
+}
+const organization = (org: string) => org === 'Qwen' ? '阿里通义' : org;
 const atlasIds = new Set([...generalModels, ...specialistModels].map((m) => m.id));
 
-const orgs = [...new Set(models.map(({ data }) => data.org))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+const orgs = [...new Set(models.map(({ data }) => organization(data.org)))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
 const months = [...new Set(models.map(({ data }) => data.date.slice(0, 7)))];
 const byId = new Map(models.map((model) => [model.data.id, model]));
 const issueLinks = new Map(issues.map(({ data, id }) => [data.issue, link(`/issues/${id}`)]));
-const byYear = new Map<string, typeof models>();
+const byMonth = new Map<string, typeof models>();
 for (const model of models) {
-  const year = model.data.date.slice(0, 4);
-  if (!byYear.has(year)) byYear.set(year, []);
-  byYear.get(year)!.push(model);
+  const month = model.data.date.slice(0, 7);
+  if (!byMonth.has(month)) byMonth.set(month, []);
+  byMonth.get(month)!.push(model);
 }
-const description = `收录 ${releases.length} 条型号记录和 ${models.length - releases.length} 条后续动态，按日期倒序排列。`;
+const description = `${releases.length} 条型号记录 · ${models.length - releases.length} 条后续动态`;
 ---
 
 <BaseLayout title="模型时间线" description={description} wide>
@@ -34,15 +47,15 @@ const description = `收录 ${releases.length} 条型号记录和 ${models.lengt
       <div class="page-heading-row">
         <div>
           <h1>模型时间线</h1>
-          <p class="lede">{description}</p>
         </div>
-        <p class="page-number"><strong>{models.length}</strong>条更新记录</p>
+        <p class="page-number"><strong>{models.length}</strong> 条记录</p>
       </div>
       <div class="page-links">
         <a href={link('/capabilities#comparison-title')}>对照模型功能 →</a>
       </div>
     </header>
 
+    <ActivityChart events={models} />
     <div class="filter-bar" role="search" aria-label="筛选模型记录" id="model-filters" hidden>
       <label class="filter-field">
         <span>关键词</span>
@@ -51,7 +64,7 @@ const description = `收录 ${releases.length} 条型号记录和 ${models.lengt
       <label class="filter-field">
         <span>发布机构</span>
         <select id="model-org">
-          <option value="">全部机构（{orgs.length}）</option>
+          <option value="">全部机构</option>
           {orgs.map((org) => <option value={org}>{org}</option>)}
         </select>
       </label>
@@ -59,21 +72,32 @@ const description = `收录 ${releases.length} 条型号记录和 ${models.lengt
         <span>记录月份</span>
         <select id="model-month">
           <option value="">全部月份</option>
-          {months.map((month) => <option value={month}>{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</option>)}
+          {months.map((month) => <option value={month}>{month.replace('-', '.')}</option>)}
         </select>
       </label>
-      <button class="filter-reset" id="model-reset" type="button" hidden>清空筛选</button>
+      <label class="filter-field">
+        <span>记录类型</span>
+        <select id="model-type">
+          <option value="">全部类型</option>
+          <option value="release">型号记录</option>
+          <option value="update">后续动态</option>
+          <option value="atlas">图鉴型号</option>
+        </select>
+      </label>
     </div>
     <div class="filter-status">
-      <p id="model-count" role="status" aria-live="polite"></p>
-      <p>按日期倒序 · 点击模型名查看来源</p>
+      <p class="model-result"><span id="model-count" role="status" aria-live="polite">{description}</span><button class="filter-reset" id="model-reset" type="button" hidden>清空筛选</button></p>
+      <button type="button" id="compact" aria-pressed="false" hidden>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h16M2 10h16M2 16h16"/></svg>
+        精简视图
+      </button>
     </div>
 
-    {[...byYear].map(([year, entries]) => (
-      <section data-year-group={year} aria-labelledby={`year-${year}`}>
+    {[...byMonth].map(([month, entries]) => (
+      <section data-month-group={month} aria-labelledby={`month-${month}`}>
         <div class="release-year">
-          <h2 id={`year-${year}`}>{year} 年</h2>
-          <span data-year-count>{entries.length} 条记录</span>
+          <h2 id={`month-${month}`}>{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</h2>
+          <span data-month-count>{entries.length} 条记录</span>
         </div>
         <ol class="release-list">
           {entries.map((model) => {
@@ -85,23 +109,26 @@ const description = `收录 ${releases.length} 条型号记录和 ${models.lengt
                 class="release-item"
                 id={d.id}
                 data-model-row
-                data-org={d.org}
+                data-org={organization(d.org)}
+                data-type={model.originalId ? 'update' : 'release'}
+                data-in-atlas={atlasIds.has(atlasId) ? '' : undefined}
                 data-month={d.date.slice(0, 7)}
-                data-search={[d.id, d.name, model.label, d.org, d.note, ...d.tags].join(' ').normalize('NFKC').toLowerCase()}
               >
                 <time datetime={d.date}>{d.date}</time>
                 <div class="release-body">
                   <div class="release-heading">
                     <h3>
                       <a href={d.url} rel="noopener noreferrer" target="_blank" title="查看原始来源（新窗口打开）">
-                        {d.name}{model.label && ` · ${model.label}`}<span aria-hidden="true">↗</span>
+                        {d.name}<span aria-hidden="true">↗</span>
                       </a>
                     </h3>
+                    {model.label && <span class="update-label">{model.label}</span>}
                     <span class="release-org">{d.org}</span>
                   </div>
                   <p class="release-note">{d.note}</p>
                   <div class="tag-row">
-                    {d.tags.map((tag) => <span class="tag">{tag}</span>)}
+                    {d.tags.filter(tag => tag !== model.label).map((tag) => <span class="tag">{tag}</span>)}
+                    {followups.get(d.id)?.map(e => <a class="release-issue" href={'#' + e.id}>{e.data.date.slice(5).replace('-', '.')} {e.label} ↑</a>)}
                     {model.originalId && <a class="release-issue" href={'#' + model.originalId}>原始记录</a>}
                     {atlasIds.has(atlasId) && <a class="release-issue" href={link('/capabilities#model-' + atlasId)}>查看功能</a>}
                     {issueLink && <a class="release-issue" href={issueLink}>第 {d.issue} 期 →</a>}
@@ -117,50 +144,62 @@ const description = `收录 ${releases.length} 条型号记录和 ${models.lengt
 
     <p class="empty-note" id="empty" hidden>没有匹配的模型，请更换关键词或清空筛选。</p>
     <p class="page-note">
-      日期对应模型发布或开放使用的时间，规格与使用条件请以官方说明为准。
+      图表按最近一条记录往前统计 12 个月，仅反映本站收录情况。点击型号可查看原始来源。
       <a href={link('/about#纠错与共建')}>反馈遗漏或错误</a>
     </p>
   </div>
 </BaseLayout>
 
 <script>
+  import { keywords, simplify, restoreFilters, saveFilters } from '../lib/catalogue';
   const filters = document.getElementById('model-filters')!;
   const q = filters.querySelector<HTMLInputElement>('#q')!;
   const org = filters.querySelector<HTMLSelectElement>('#model-org')!;
   const month = filters.querySelector<HTMLSelectElement>('#model-month')!;
-  const reset = filters.querySelector<HTMLButtonElement>('#model-reset')!;
+  const type = filters.querySelector<HTMLSelectElement>('#model-type')!;
+  const reset = document.querySelector<HTMLButtonElement>('#model-reset')!;
+  const compact = document.querySelector<HTMLButtonElement>('#compact')!;
+  const fields = { q, org, month, type };
+  const chart = document.querySelector<HTMLElement>('.activity')!;
+  const bars = chart.querySelectorAll<HTMLButtonElement>('[data-period]');
+  const main = document.querySelector<HTMLElement>('.model-page')!;
   const empty = document.getElementById('empty')!;
   const count = document.getElementById('model-count')!;
-  const groups = [...document.querySelectorAll<HTMLElement>('[data-year-group]')].map((section) => ({
+  const groups = [...document.querySelectorAll<HTMLElement>('[data-month-group]')].map((section) => ({
     section,
-    count: section.querySelector<HTMLElement>('[data-year-count]')!,
+    count: section.querySelector<HTMLElement>('[data-month-count]')!,
     rows: [...section.querySelectorAll<HTMLElement>('[data-model-row]')],
   }));
   const total = groups.reduce((sum, { rows }) => sum + rows.length, 0);
 
+  const all = count.textContent;
+  const index = new Map(groups.flatMap(g => g.rows).map(row =>
+    [row, simplify([row.id, row.dataset.org, row.textContent].join(' '))]));
   function apply() {
-    const terms = q.value.normalize('NFKC').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = keywords(q.value);
+    bars.forEach(bar => bar.setAttribute('aria-pressed', String(month.value === bar.dataset.period)));
     let shown = 0;
     for (const group of groups) {
       let visible = 0;
       for (const row of group.rows) {
         row.hidden = (!!org.value && row.dataset.org !== org.value)
           || (!!month.value && row.dataset.month !== month.value)
-          || !terms.every((term) => row.dataset.search!.includes(term));
+          || (type.value === 'atlas' ? !row.hasAttribute('data-in-atlas') : !!type.value && row.dataset.type !== type.value)
+          || !terms.every(term => index.get(row)!.includes(term));
         if (!row.hidden) visible++;
       }
       group.section.hidden = visible === 0;
       group.count.textContent = `${visible} 条记录`;
       shown += visible;
     }
-    reset.hidden = !q.value && !org.value && !month.value;
+    reset.hidden = !q.value && !org.value && !month.value && !type.value;
     empty.hidden = shown !== 0;
-    count.textContent = reset.hidden ? '' : `找到 ${shown} 条记录 / 共 ${total} 条`;
+    count.textContent = reset.hidden ? all : `找到 ${shown} 条记录 / 共 ${total} 条`;
   }
 
   function resetFilters() {
-    q.value = org.value = month.value = '';
-    apply();
+    q.value = org.value = month.value = type.value = '';
+    onFilter();
   }
 
   function modelTarget() {
@@ -171,8 +210,7 @@ const description = `收录 ${releases.length} 条型号记录和 ${models.lengt
 
   function onFilter() {
     apply();
-    // 被隐藏的旧锚点不再表示当前视图。移除它后，再次选择同一型号也会触发 hashchange。
-    if (modelTarget()?.hidden) history.replaceState(history.state, '', location.pathname + location.search);
+    saveFilters({ q: q.value, org: org.value, month: month.value, type: type.value }, Boolean(modelTarget()?.hidden));
   }
 
   function revealModel() {
@@ -185,12 +223,29 @@ const description = `收录 ${releases.length} 条型号记录和 ${models.lengt
   q.addEventListener('input', onFilter);
   org.addEventListener('change', onFilter);
   month.addEventListener('change', onFilter);
+  type.addEventListener('change', onFilter);
+  bars.forEach(bar => bar.addEventListener('click', () => {
+    month.value = bar.dataset.period === month.value ? '' : bar.dataset.period!;
+    onFilter();
+  }));
+  function setCompact(active: boolean) {
+    compact.setAttribute('aria-pressed', String(active));
+    main.classList.toggle('compact', active);
+  }
+  compact.addEventListener('click', () => {
+    setCompact(!main.classList.contains('compact'));
+    try { localStorage.setItem('weekly:compact', String(main.classList.contains('compact'))); } catch {}
+  });
+  try { setCompact(localStorage.getItem('weekly:compact') === 'true'); } catch {}
+  chart.hidden = compact.hidden = false;
   reset.addEventListener('click', () => {
     resetFilters();
     q.focus();
   });
   filters.hidden = false;
+  restoreFilters(fields);
   apply();
+  window.addEventListener('popstate', () => { restoreFilters(fields); apply(); });
   window.addEventListener('hashchange', revealModel);
   revealModel();
 </script>
